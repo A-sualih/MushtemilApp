@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Mushtemil Lessons",
+    "slug": "mushtemil-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "mushtemil",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.mushtemil.lessons",
+      "deploymentTarget": "15.0",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
+    },
+    "android": {
+      "package": "org.mushtemil.lessons",
+      "minSdkVersion": 26,
+      "permissions": [
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.WAKE_LOCK",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_NETWORK_STATE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-font",
+      "expo-asset",
+      "expo-sqlite"
+    ],
+    "extra": {
+      "supportsRTL": true
+    }
+  }
+}

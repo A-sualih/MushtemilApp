@@ -1,0 +1,44 @@
+{
+  "tabs": {
+    "home": "መነሻ",
+    "topics": "ርዕሶች",
+    "search": "ፈልግ",
+    "favorites": "ተወዳጆች",
+    "settings": "ቅንብሮች"
+  },
+  "home": {
+    "greeting": "አሰላሙ አለይኩም",
+    "lessonOfDay": "የዕለቱ ትምህርት",
+    "continueReading": "ንባብ ይቀጥሉ",
+    "topics": "ርዕሶች",
+    "featuredSeries": "ተከታታይ ኪታቦች",
+    "latestLessons": "አዲስ ትምህርቶች",
+    "seeAll": "ሁሉንም ይመልከቱ"
+  },
+  "library": {
+    "searchPlaceholder": "ትምህርት፣ ኪታብ፣ ቁርኣን ወይም ሐዲስ ይፈልጉ...",
+    "categories": "ርዕሶች",
+    "series": "ተከታታይ ኪታቦች",
+    "partsCount": "{{count}} ክፍሎች",
+    "completed": "ተጠናቋል",
+    "progress": "ከ {{total}} ውስጥ {{played}} ተነቧል"
+  },
+  "favorites": {
+    "title": "የተመረጡ ትምህርቶች",
+    "empty": "እስካሁን የተቀመጠ ተወዳጅ ትምህርት የለም። በማንኛውም ትምህርት ላይ የልብ ምልክቱን ይጫኑ።"
+  },
+  "settings": {
+    "title": "ቅንብሮች",
+    "syncSection": "ያለ ኢንተርኔት እና ማመሳሰል (Sync)",
+    "syncNow": "አሁን አመሳስል (Sync)",
+    "syncing": "በማመሳሰል ላይ...",
+    "autoSync": "ራስ-ሰር የጀርባ ማመሳሰል",
+    "failedPosts": "ያልተሳኩ ልጥፎች",
+    "language": "ቋንቋ",
+    "theme": "ገጽታ",
+    "themeLight": "ብርሃን (ክሬም እና አረንጓዴ)",
+    "themeDark": "ጨለማ (ጥቁር አረንጓዴ እና ወርቅ)",
+    "fontSize": "የጽሑፍ መጠን",
+    "about": "ስለ መተግበሪያው"
+  }
+}

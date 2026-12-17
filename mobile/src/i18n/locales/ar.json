@@ -1,0 +1,44 @@
+{
+  "tabs": {
+    "home": "الرئيسية",
+    "topics": "المواضيع",
+    "search": "بحث",
+    "favorites": "المفضلة",
+    "settings": "الإعدادات"
+  },
+  "home": {
+    "greeting": "السلام عليكم",
+    "lessonOfDay": "درس اليوم",
+    "continueReading": "متابعة القراءة",
+    "topics": "المواضيع",
+    "featuredSeries": "السلاسل العلمية",
+    "latestLessons": "أحدث الدروس",
+    "seeAll": "عرض الكل"
+  },
+  "library": {
+    "searchPlaceholder": "ابحث في الدروس والكتب والآيات والأحاديث...",
+    "categories": "المواضيع",
+    "series": "السلاسل العلمية",
+    "partsCount": "{{count}} جزء",
+    "completed": "مكتملة",
+    "progress": "تمت قراءة {{played}} من {{total}}"
+  },
+  "favorites": {
+    "title": "الدروس المفضلة",
+    "empty": "لا توجد دروس محفوظة بعد. اضغط على أيقونة القلب لحفظ أي درس."
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "syncSection": "قاعدة البيانات والمزامنة",
+    "syncNow": "مزامنة الآن",
+    "syncing": "جاري المزامنة...",
+    "autoSync": "مزامنة تلقائية في الخلفية",
+    "failedPosts": "المنشورات الفاشلة",
+    "language": "اللغة",
+    "theme": "المظهر",
+    "themeLight": "فاتح (كريمي وزمردي)",
+    "themeDark": "داكن (أخضر داكن وذهبي)",
+    "fontSize": "حجم الخط",
+    "about": "حول التطبيق"
+  }
+}

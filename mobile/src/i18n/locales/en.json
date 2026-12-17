@@ -1,0 +1,44 @@
+{
+  "tabs": {
+    "home": "Home",
+    "topics": "Topics",
+    "search": "Search",
+    "favorites": "Favorites",
+    "settings": "Settings"
+  },
+  "home": {
+    "greeting": "Assalamu Alaikum",
+    "lessonOfDay": "Lesson of the Day",
+    "continueReading": "Continue Reading",
+    "topics": "Topics",
+    "featuredSeries": "Featured Kitabs",
+    "latestLessons": "Latest Lessons",
+    "seeAll": "See all"
+  },
+  "library": {
+    "searchPlaceholder": "Search Quran, hadith, lessons, or kitabs...",
+    "categories": "Topics",
+    "series": "Kitab Series",
+    "partsCount": "{{count}} parts",
+    "completed": "Completed",
+    "progress": "{{played}} of {{total}} read"
+  },
+  "favorites": {
+    "title": "Saved Favorites",
+    "empty": "No saved lessons yet. Tap the heart icon on any lesson to bookmark it offline."
+  },
+  "settings": {
+    "title": "Settings",
+    "syncSection": "Offline Catalog & Sync",
+    "syncNow": "Sync Now",
+    "syncing": "Syncing...",
+    "autoSync": "Automatic Background Sync",
+    "failedPosts": "Failed Posts",
+    "language": "Language",
+    "theme": "Appearance",
+    "themeLight": "Light (Cream & Emerald)",
+    "themeDark": "Dark (Deep Green & Gold)",
+    "fontSize": "Font Size",
+    "about": "About"
+  }
+}
