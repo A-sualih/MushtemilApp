@@ -3,9 +3,16 @@
 import { useState } from 'react';
 
 const INITIAL_CATEGORIES = [
-  { id: '1', name_am: 'አቂዳ', name_ar: 'العقيدة', name_en: 'Aqeedah', active: true },
-  { id: '2', name_am: 'መንሀጅ', name_ar: 'المنهج', name_en: 'Manhaj', active: true },
-  { id: '3', name_am: 'ተፍሲር', name_ar: 'التفسير', name_en: 'Tafsir', active: true },
+  { id: '11111111-1111-1111-1111-111111111101', name_am: 'አቂዳ', name_ar: 'العقيدة', name_en: 'Aqeedah', active: true },
+  { id: '11111111-1111-1111-1111-111111111102', name_am: 'መንሀጅ', name_ar: 'المنهج', name_en: 'Manhaj', active: true },
+  { id: '11111111-1111-1111-1111-111111111103', name_am: 'ተፍሲር እና ሲራ', name_ar: 'التفسير والسيرة', name_en: 'Tafsir & Seerah', active: true },
+  { id: '11111111-1111-1111-1111-111111111104', name_am: 'ሐዲስ', name_ar: 'الحديث', name_en: 'Hadith', active: true },
+  { id: '11111111-1111-1111-1111-111111111105', name_am: 'ተዝኪያ እና አደብ', name_ar: 'التزكية والآداب', name_en: 'Tazkiyah & Adab', active: true },
+  { id: '11111111-1111-1111-1111-111111111106', name_am: 'ኹጥባ', name_ar: 'الخطبة', name_en: 'Khutbah', active: true },
+  { id: '11111111-1111-1111-1111-111111111107', name_am: 'ሙሐደራ እና ነሲሐ', name_ar: 'المحاضرة والنصيحة', name_en: 'Muhadara & Nasiha', active: true },
+  { id: '11111111-1111-1111-1111-111111111108', name_am: 'ነህው', name_ar: 'النحو', name_en: 'Nahw', active: true },
+  { id: '11111111-1111-1111-1111-111111111110', name_am: 'ሶርፍ', name_ar: 'الصرف', name_en: 'Sarf', active: true },
+  { id: '11111111-1111-1111-1111-111111111109', name_am: 'ፊቅህ እና ጥያቄና መልስ', name_ar: 'الفقه والفتاوى', name_en: 'Fiqh & Q&A', active: true },
 ];
 
 export default function CategoriesPage() {

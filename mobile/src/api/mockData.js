@@ -104,6 +104,6 @@ export const MOCK_CATEGORIES = [
   },
 ];
 
-// All extracted derse series & lessons from importedCatalog.json (16 series, 995 derse lessons)
+// All extracted derse series & lessons from importedCatalog.json (16 series, 970 derse lessons)
 export const MOCK_SERIES = importedCatalog.series;
 export const MOCK_LESSONS = importedCatalog.lessons;

@@ -1,9 +1,9 @@
 export default function AdminDashboardPage() {
   const stats = [
-    { label: 'Total Lessons', value: '918' },
-    { label: 'Active Series', value: '24' },
-    { label: 'Categories', value: '9' },
-    { label: 'Published Fatwas', value: '64' },
+    { label: 'Total Derses', value: '970' },
+    { label: 'Active Series', value: '16' },
+    { label: 'Categories', value: '10' },
+    { label: 'Q&A Derses', value: '82' },
   ];
 
   return (

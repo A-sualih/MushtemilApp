@@ -16,7 +16,7 @@ async function ensureState() {
     // ignore storage read error
   }
 
-  const bundledSeedVersion = `derse_v2:${importedCatalog?.lessons?.length || 0}`;
+  const bundledSeedVersion = `derse_v3:${importedCatalog?.lessons?.length || 0}`;
   if (!state) {
     state = {
       seedVersion: bundledSeedVersion,

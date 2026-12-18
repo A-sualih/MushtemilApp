@@ -46,7 +46,7 @@ function isNonDerseAnnouncement(title = '', text = '', audioSrc = '') {
   if (/We're talking about|Click the link|s\.imoim\.net/i.test(combined)) return true;
   if (/^[0-9\uFE0F\u20E3\s]+$/.test(text.trim())) return true;
   if (audioSrc || /ሪከርድ\s*ቁጥር|ክፍል\s*\d+|ርዝመት|ረዝመቱ|⏱|🕔|🕰/i.test(combined)) return false;
-  return /አስደሳች\s*ዜና|ሰበር\s*ዜና|አዋጅ\s*አዋጅ|بشرى\s*سارة|የደስታ\s*ብስራታችን|ፕሮግራሙ\s*የሚጀምርበት|ነገን\s*እሁድን|ቀጠሮ\s*አለን|ገባ\s*ገባ\s*በሉማ|ተጀመረ\s*ተጀመረ/i.test(
+  return /አስደሳች\s*ዜና|ሰበር\s*ዜና|አዋጅ\s*አዋጅ|بشرى\s*سارة|የደስታ\s*ብስራታችን|ፕሮግራሙ\s*የሚጀምርበት|ነገን\s*እሁድን|ቀጠሮ\s*አለን|ገባ\s*ገባ\s*በሉማ|ተጀመረ\s*ተጀመረ|ቂርአት\s*የሚጀምረው|ከመግሪብ\s*በኋላ\s*ይኖራል|ደርስ\s*ይኖረናል|እንኳን\s*ለ.*ኢደል|ግጥሞቹ|ጦሳ\s*ጦሳነት/i.test(
     combined
   );
 }

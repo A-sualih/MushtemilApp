@@ -74,7 +74,7 @@ export async function initLocalDatabase() {
     const metaRow = await db.getFirstAsync(
       "SELECT value FROM sync_meta WHERE key = 'seed_version'"
     );
-    const bundledSeedVersion = `derse_v2:${importedCatalog?.lessons?.length || 0}`;
+    const bundledSeedVersion = `derse_v3:${importedCatalog?.lessons?.length || 0}`;
 
     if (!metaRow || metaRow.value !== bundledSeedVersion) {
       await db.withTransactionAsync(async () => {

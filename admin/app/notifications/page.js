@@ -15,10 +15,8 @@ export default function NotificationsPage() {
           <label>Target Topic</label>
           <select value={topic} onChange={(e) => setTopic(e.target.value)}>
             <option value="lessons">lessons</option>
-            <option value="news">news</option>
             <option value="fatwa">fatwa</option>
             <option value="khutbah">khutbah</option>
-            <option value="announcements">announcements</option>
           </select>
         </div>
         <div>

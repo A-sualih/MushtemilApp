@@ -3,15 +3,14 @@ import './globals.css';
 
 export const metadata = {
   title: 'Mushtemil Admin Panel',
-  description: 'CMS for Islamic Lessons, Categories, News, Fatwas and Notifications',
+  description: 'CMS for Islamic Derses, Series, Categories, and Notifications',
 };
 
 const NAV_ITEMS = [
   { href: '/', label: 'Dashboard' },
   { href: '/categories', label: 'Categories' },
   { href: '/lessons', label: 'Series & Lessons' },
-  { href: '/news', label: 'News & Schedule' },
-  { href: '/fatwas', label: 'Fatwas' },
+  { href: '/fatwas', label: 'Fatwas & Q&A' },
   { href: '/notifications', label: 'Push Notifications' },
 ];
 
