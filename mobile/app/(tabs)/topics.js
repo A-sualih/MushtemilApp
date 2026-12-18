@@ -7,6 +7,7 @@ import { fetchCategories, fetchSeries } from '../../src/api/endpoints';
 import { pickLocalizedField } from '../../src/i18n';
 import { useAppStore } from '../../src/store/useAppStore';
 import { CATEGORY_ACCENTS, getThemeColors } from '../../src/theme/colors';
+import { getFontFamily } from '../../src/theme/typography';
 import { AnimatedCard } from '../../src/components/AnimatedCard';
 import { CategoryCard } from '../../src/components/CategoryCard';
 import { SeriesCard } from '../../src/components/SeriesCard';
@@ -16,8 +17,10 @@ export default function TopicsScreen() {
   const router = useRouter();
   const [selectedTopicId, setSelectedTopicId] = useState(null);
   const theme = useAppStore((s) => s.theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const fontStyle = useAppStore((s) => s.fontStyle);
   const language = useAppStore((s) => s.language);
-  const colors = getThemeColors(theme);
+  const colors = getThemeColors(theme, colorStyle);
 
   const categoriesQuery = useQuery({ queryKey: ['categories'], queryFn: fetchCategories });
   const seriesQuery = useQuery({
@@ -41,13 +44,20 @@ export default function TopicsScreen() {
               },
             ]}
           >
-            <Text style={{ color: !selectedTopicId ? '#FFFFFF' : colors.text, fontWeight: '700', fontSize: 13 }}>
+            <Text
+              style={{
+                color: !selectedTopicId ? '#FFFFFF' : colors.text,
+                fontSize: 13,
+                fontFamily: getFontFamily(fontStyle, 'semibold'),
+              }}
+            >
               All Topics
             </Text>
           </Pressable>
           {categories.map((cat) => {
             const active = selectedTopicId === cat.id;
             const accent = CATEGORY_ACCENTS[cat.id] || colors.primary;
+            const catLabel = pickLocalizedField(cat, 'name', language);
             return (
               <Pressable
                 key={cat.id}
@@ -57,11 +67,18 @@ export default function TopicsScreen() {
                   {
                     backgroundColor: active ? accent : colors.surface,
                     borderColor: active ? accent : colors.border,
+                    shadowColor: colors.shadow,
                   },
                 ]}
               >
-                <Text style={{ color: active ? '#FFFFFF' : colors.text, fontWeight: '600', fontSize: 13 }}>
-                  {pickLocalizedField(cat, 'name', language)} ({cat.item_count || 0})
+                <Text
+                  style={{
+                    color: active ? '#FFFFFF' : colors.text,
+                    fontSize: 13,
+                    fontFamily: getFontFamily(fontStyle, 'semibold', catLabel),
+                  }}
+                >
+                  {catLabel} ({cat.item_count || 0})
                 </Text>
               </Pressable>
             );
@@ -75,7 +92,12 @@ export default function TopicsScreen() {
           <>
             {!selectedTopicId ? (
               <>
-                <Text style={[styles.heading, { color: colors.text }]}>
+                <Text
+                  style={[
+                    styles.heading,
+                    { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('library.categories')) },
+                  ]}
+                >
                   {t('library.categories')}
                 </Text>
                 <View style={styles.grid}>
@@ -93,7 +115,12 @@ export default function TopicsScreen() {
               </>
             ) : null}
 
-            <Text style={[styles.heading, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.heading,
+                { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('library.series')) },
+              ]}
+            >
               {t('library.series')} ({(seriesQuery.data || []).length})
             </Text>
           </>
@@ -125,7 +152,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listContent: { padding: 16, paddingTop: 4, paddingBottom: 32 },
-  heading: { fontSize: 18, fontWeight: '800', marginBottom: 12 },
+  heading: { fontSize: 18, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 22 },
   gridItem: { width: '48%' },
 });

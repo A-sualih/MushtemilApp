@@ -8,6 +8,7 @@ import { fetchLatestLessons, searchCatalog } from '../../src/api/endpoints';
 import { useAudioPlayer } from '../../src/player/useAudioPlayer';
 import { useAppStore } from '../../src/store/useAppStore';
 import { getThemeColors } from '../../src/theme/colors';
+import { getFontFamily } from '../../src/theme/typography';
 import { LessonCard } from '../../src/components/LessonCard';
 import { SeriesCard } from '../../src/components/SeriesCard';
 
@@ -16,7 +17,9 @@ export default function SearchScreen() {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const theme = useAppStore((s) => s.theme);
-  const colors = getThemeColors(theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const fontStyle = useAppStore((s) => s.fontStyle);
+  const colors = getThemeColors(theme, colorStyle);
   const { playLesson } = useAudioPlayer();
 
   const isSearching = query.trim().length > 0;
@@ -41,7 +44,11 @@ export default function SearchScreen() {
       <View
         style={[
           styles.searchBar,
-          { backgroundColor: colors.surface, borderColor: colors.gold },
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.gold,
+            shadowColor: colors.shadow,
+          },
         ]}
       >
         <MaterialCommunityIcons name="magnify" size={22} color={colors.primary} />
@@ -50,7 +57,10 @@ export default function SearchScreen() {
           onChangeText={setQuery}
           placeholder={t('library.searchPlaceholder')}
           placeholderTextColor={colors.textSecondary}
-          style={[styles.input, { color: colors.text }]}
+          style={[
+            styles.input,
+            { color: colors.text, fontFamily: getFontFamily(fontStyle, 'body', query) },
+          ]}
         />
         {isSearching ? (
           <Pressable onPress={() => setQuery('')} style={styles.clearBtn}>
@@ -65,7 +75,12 @@ export default function SearchScreen() {
           <>
             {series.length > 0 ? (
               <View style={{ marginBottom: 16 }}>
-                <Text style={[styles.heading, { color: colors.text }]}>
+                <Text
+                  style={[
+                    styles.heading,
+                    { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('library.series')) },
+                  ]}
+                >
                   {t('library.series')} ({series.length})
                 </Text>
                 {series.map((s) => (
@@ -77,7 +92,15 @@ export default function SearchScreen() {
                 ))}
               </View>
             ) : null}
-            <Text style={[styles.heading, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.heading,
+                {
+                  color: colors.text,
+                  fontFamily: getFontFamily(fontStyle, 'heading', t('home.latestLessons')),
+                },
+              ]}
+            >
               {isSearching ? `Results (${lessons.length})` : t('home.latestLessons')}
             </Text>
           </>
@@ -97,13 +120,17 @@ const styles = StyleSheet.create({
     margin: 16,
     marginBottom: 8,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1.5,
-    minHeight: 48,
+    minHeight: 50,
     gap: 10,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
   input: { flex: 1, fontSize: 15 },
   clearBtn: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   listContent: { padding: 16, paddingTop: 8, paddingBottom: 32 },
-  heading: { fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  heading: { fontSize: 16, marginBottom: 10 },
 });

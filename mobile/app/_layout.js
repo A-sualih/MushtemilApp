@@ -3,6 +3,23 @@ import { AppState, View } from 'react-native';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import {
+  Amiri_400Regular,
+  Amiri_400Regular_Italic,
+  Amiri_700Bold,
+} from '@expo-google-fonts/amiri';
+import {
+  NotoSansEthiopic_400Regular,
+  NotoSansEthiopic_600SemiBold,
+  NotoSansEthiopic_700Bold,
+} from '@expo-google-fonts/noto-sans-ethiopic';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { initI18n, applyLanguageDirection } from '../src/i18n';
 import { dbGetFavoriteIds, dbGetSyncState, initLocalDatabase } from '../src/db/database';
 import { syncNewLessonsFromTelegram } from '../src/services/telegramSync';
@@ -26,12 +43,26 @@ export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
+  const [fontsLoaded] = useFonts({
+    Amiri_400Regular,
+    Amiri_400Regular_Italic,
+    Amiri_700Bold,
+    NotoSansEthiopic_400Regular,
+    NotoSansEthiopic_600SemiBold,
+    NotoSansEthiopic_700Bold,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+
   const language = useAppStore((s) => s.language);
   const theme = useAppStore((s) => s.theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
   const autoSyncEnabled = useAppStore((s) => s.autoSyncEnabled);
   const setFavoriteLessonIds = useAppStore((s) => s.setFavoriteLessonIds);
   const setSyncStatus = useAppStore((s) => s.setSyncStatus);
-  const colors = getThemeColors(theme);
+  const colors = getThemeColors(theme, colorStyle);
 
   useEffect(() => {
     applyLanguageDirection(language);
@@ -50,7 +81,6 @@ export default function RootLayout() {
       });
       setDbReady(true);
 
-      // Automatic background sync pulling only new posts
       const fifteenMins = 15 * 60 * 1000;
       const shouldAutoSync =
         autoSyncEnabled &&
@@ -97,6 +127,10 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: colors.surface },
             headerTintColor: colors.text,
+            headerTitleStyle: {
+              fontFamily: 'PlusJakartaSans_700Bold',
+              fontSize: 17,
+            },
             contentStyle: { backgroundColor: colors.background },
             animation: 'fade_from_bottom',
           }}
@@ -108,7 +142,11 @@ export default function RootLayout() {
           <Stack.Screen name="player" options={{ presentation: 'modal', title: 'Now Playing' }} />
         </Stack>
         {showSplash ? (
-          <AnimatedSplash ready={dbReady} onFinish={() => setShowSplash(false)} />
+          <AnimatedSplash
+            ready={dbReady && fontsLoaded}
+            colorStyle={colorStyle}
+            onFinish={() => setShowSplash(false)}
+          />
         ) : null}
       </View>
     </QueryClientProvider>

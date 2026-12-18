@@ -5,21 +5,31 @@ import { useRouter } from 'expo-router';
 import { useAudioPlayer } from '../player/useAudioPlayer';
 import { useAppStore } from '../store/useAppStore';
 import { getThemeColors } from '../theme/colors';
+import { getFontFamily } from '../theme/typography';
 
 export function MiniPlayer() {
   const router = useRouter();
   const theme = useAppStore((s) => s.theme);
-  const colors = getThemeColors(theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const fontStyle = useAppStore((s) => s.fontStyle);
+  const colors = getThemeColors(theme, colorStyle);
   const { currentTrack, isPlaying, togglePlayPause, seekBy } = useAudioPlayer();
 
   if (!currentTrack) return null;
+
+  const subtitleText =
+    currentTrack.series_title || currentTrack.category_name || currentTrack.speaker;
 
   return (
     <Pressable
       onPress={() => router.push('/player')}
       style={[
         styles.container,
-        { backgroundColor: colors.surface, borderTopColor: colors.border },
+        {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.gold,
+          shadowColor: colors.shadow,
+        },
       ]}
       accessibilityRole="button"
       accessibilityLabel={`Now playing ${currentTrack.title}`}
@@ -29,11 +39,23 @@ export function MiniPlayer() {
       </View>
 
       <View style={styles.meta}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.title,
+            { color: colors.text, fontFamily: getFontFamily(fontStyle, 'semibold', currentTrack.title) },
+          ]}
+          numberOfLines={1}
+        >
           {currentTrack.title}
         </Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-          {currentTrack.series_title || currentTrack.category_name || currentTrack.speaker}
+        <Text
+          style={[
+            styles.subtitle,
+            { color: colors.textSecondary, fontFamily: getFontFamily(fontStyle, 'body', subtitleText) },
+          ]}
+          numberOfLines={1}
+        >
+          {subtitleText}
         </Text>
       </View>
 
@@ -72,13 +94,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderTopWidth: 1,
+    borderTopWidth: 1.5,
     minHeight: 60,
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
   },
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: 8,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     marginEnd: 10,
@@ -89,7 +115,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: '600',
   },
   subtitle: {
     fontSize: 12,

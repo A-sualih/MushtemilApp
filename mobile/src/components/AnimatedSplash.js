@@ -1,11 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { getThemeColors } from '../theme/colors';
 
-export function AnimatedSplash({ ready, onFinish }) {
+export function AnimatedSplash({ ready, colorStyle = 'emerald', onFinish }) {
   const rotateAnim = useRef(new Animated.Value(0)).current;
   const counterRotateAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(0.92)).current;
   const fadeOutAnim = useRef(new Animated.Value(1)).current;
+  const colors = getThemeColors('dark', colorStyle);
 
   useEffect(() => {
     const spin1 = Animated.loop(
@@ -61,7 +64,7 @@ export function AnimatedSplash({ ready, onFinish }) {
         easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }).start(() => onFinish?.());
-    }, 900);
+    }, 850);
     return () => clearTimeout(timer);
   }, [ready, fadeOutAnim, onFinish]);
 
@@ -70,27 +73,44 @@ export function AnimatedSplash({ ready, onFinish }) {
 
   return (
     <Animated.View style={[styles.overlay, { opacity: fadeOutAnim }]}>
-      <View style={styles.patternBox}>
-        {/* Outer rotating 8-pointed Islamic Rub el Hizb geometric lattice */}
-        <Animated.View
-          style={[
-            styles.geoSquareOuter,
-            { transform: [{ rotate: deg1 }, { scale: pulseAnim }] },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.geoSquareOuter,
-            { transform: [{ rotate: deg2 }, { scale: pulseAnim }] },
-          ]}
-        />
-        <View style={styles.geoInnerCircle}>
-          <Text style={styles.calligraphyAr}>الشيخ أبو نبراس</Text>
+      <LinearGradient
+        colors={colors.heroGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.gradientFill}
+      >
+        <View style={styles.patternBox}>
+          <Animated.View
+            style={[
+              styles.geoSquareOuter,
+              {
+                borderColor: colors.gold,
+                transform: [{ rotate: deg1 }, { scale: pulseAnim }],
+              },
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.geoSquareOuter,
+              {
+                borderColor: colors.gold,
+                transform: [{ rotate: deg2 }, { scale: pulseAnim }],
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.geoInnerCircle,
+              { borderColor: colors.gold, backgroundColor: colors.heroBg },
+            ]}
+          >
+            <Text style={styles.calligraphyAr}>الشيخ أبو نبراس</Text>
+          </View>
         </View>
-      </View>
 
-      <Text style={styles.titleAm}>ሸይኽ አቡ ኒብራስ ሙስጦፋ</Text>
-      <Text style={styles.subtitle}>የኪታብ እና የደርስ ስብስብ</Text>
+        <Text style={styles.titleAm}>ሸይኽ አቡ ኒብራስ ሙስጦፋ</Text>
+        <Text style={[styles.subtitle, { color: colors.gold }]}>የኪታብ እና የደርስ ስብስብ</Text>
+      </LinearGradient>
     </Animated.View>
   );
 }
@@ -99,54 +119,53 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 100,
-    backgroundColor: '#07241D',
+  },
+  gradientFill: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   patternBox: {
-    width: 176,
-    height: 176,
+    width: 190,
+    height: 190,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 28,
   },
   geoSquareOuter: {
     position: 'absolute',
-    width: 136,
-    height: 136,
+    width: 144,
+    height: 144,
     borderWidth: 2,
-    borderColor: '#C9A227',
-    borderRadius: 12,
-    backgroundColor: 'rgba(201, 162, 39, 0.06)',
+    borderRadius: 16,
+    backgroundColor: 'rgba(201, 162, 39, 0.08)',
   },
   geoInnerCircle: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
+    width: 118,
+    height: 118,
+    borderRadius: 59,
     borderWidth: 1.5,
-    borderColor: '#C9A227',
-    backgroundColor: '#0B5D4B',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
+    padding: 10,
   },
   calligraphyAr: {
     color: '#FBF7EC',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 19,
+    fontFamily: 'Amiri_700Bold',
     textAlign: 'center',
+    lineHeight: 28,
   },
   titleAm: {
     color: '#FBF7EC',
     fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    fontFamily: 'NotoSansEthiopic_700Bold',
+    textAlign: 'center',
   },
   subtitle: {
-    color: '#C9A227',
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'NotoSansEthiopic_600SemiBold',
     marginTop: 6,
   },
 });

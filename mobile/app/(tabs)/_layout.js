@@ -10,7 +10,8 @@ import { MiniPlayer } from '../../src/components/MiniPlayer';
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useAppStore((s) => s.theme);
-  const colors = getThemeColors(theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const colors = getThemeColors(theme, colorStyle);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -19,14 +20,32 @@ export default function TabsLayout() {
           screenOptions={{
             tabBarActiveTintColor: colors.primary,
             tabBarInactiveTintColor: colors.textSecondary,
+            tabBarLabelStyle: {
+              fontFamily: 'PlusJakartaSans_600SemiBold',
+              fontSize: 11,
+            },
             tabBarStyle: {
               backgroundColor: colors.surface,
               borderTopColor: colors.border,
-              height: 64,
-              paddingBottom: 8,
-              paddingTop: 4,
+              borderTopWidth: 1,
+              height: 68,
+              paddingBottom: 10,
+              paddingTop: 6,
+              shadowColor: colors.shadow,
+              shadowOffset: { width: 0, height: -4 },
+              shadowOpacity: 0.06,
+              shadowRadius: 12,
+              elevation: 8,
             },
-            headerStyle: { backgroundColor: colors.surface },
+            headerStyle: {
+              backgroundColor: colors.surface,
+              borderBottomColor: colors.border,
+            },
+            headerTitleStyle: {
+              fontFamily: 'PlusJakartaSans_700Bold',
+              fontSize: 18,
+              color: colors.text,
+            },
             headerTintColor: colors.text,
           }}
         >
@@ -34,8 +53,12 @@ export default function TabsLayout() {
             name="index"
             options={{
               title: t('tabs.home'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="home-variant-outline" color={color} size={size} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <MaterialCommunityIcons
+                  name={focused ? 'home-variant' : 'home-variant-outline'}
+                  color={color}
+                  size={size + 1}
+                />
               ),
             }}
           />
@@ -43,8 +66,12 @@ export default function TabsLayout() {
             name="topics"
             options={{
               title: t('tabs.topics'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="view-grid-outline" color={color} size={size} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <MaterialCommunityIcons
+                  name={focused ? 'view-grid' : 'view-grid-outline'}
+                  color={color}
+                  size={size}
+                />
               ),
             }}
           />
@@ -53,7 +80,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.search'),
               tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="magnify" color={color} size={size} />
+                <MaterialCommunityIcons name="magnify" color={color} size={size + 1} />
               ),
             }}
           />
@@ -61,8 +88,12 @@ export default function TabsLayout() {
             name="favorites"
             options={{
               title: t('tabs.favorites'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="heart-outline" color={color} size={size} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <MaterialCommunityIcons
+                  name={focused ? 'heart' : 'heart-outline'}
+                  color={color}
+                  size={size}
+                />
               ),
             }}
           />
@@ -70,8 +101,12 @@ export default function TabsLayout() {
             name="settings"
             options={{
               title: t('tabs.settings'),
-              tabBarIcon: ({ color, size }) => (
-                <MaterialCommunityIcons name="cog-outline" color={color} size={size} />
+              tabBarIcon: ({ color, size, focused }) => (
+                <MaterialCommunityIcons
+                  name={focused ? 'cog' : 'cog-outline'}
+                  color={color}
+                  size={size}
+                />
               ),
             }}
           />

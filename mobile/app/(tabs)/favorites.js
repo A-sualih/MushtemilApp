@@ -7,12 +7,15 @@ import { fetchFavorites, fetchReadingProgressMap } from '../../src/api/endpoints
 import { useAudioPlayer } from '../../src/player/useAudioPlayer';
 import { useAppStore } from '../../src/store/useAppStore';
 import { getThemeColors } from '../../src/theme/colors';
+import { getFontFamily } from '../../src/theme/typography';
 import { LessonCard } from '../../src/components/LessonCard';
 
 export default function FavoritesScreen() {
   const { t } = useTranslation();
   const theme = useAppStore((s) => s.theme);
-  const colors = getThemeColors(theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const fontStyle = useAppStore((s) => s.fontStyle);
+  const colors = getThemeColors(theme, colorStyle);
   const { playLesson } = useAudioPlayer();
 
   const favQuery = useQuery({ queryKey: ['favorites'], queryFn: fetchFavorites });
@@ -26,7 +29,12 @@ export default function FavoritesScreen() {
       <FlatList
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
-          <Text style={[styles.title, { color: colors.text }]}>
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('favorites.title')) },
+            ]}
+          >
             {t('favorites.title')} ({items.length})
           </Text>
         }
@@ -42,7 +50,15 @@ export default function FavoritesScreen() {
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <MaterialCommunityIcons name="heart-outline" size={48} color={colors.gold} />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                {
+                  color: colors.textSecondary,
+                  fontFamily: getFontFamily(fontStyle, 'body', t('favorites.empty')),
+                },
+              ]}
+            >
               {t('favorites.empty')}
             </Text>
           </View>
@@ -54,7 +70,7 @@ export default function FavoritesScreen() {
 
 const styles = StyleSheet.create({
   listContent: { padding: 16, paddingBottom: 32 },
-  title: { fontSize: 18, fontWeight: '800', marginBottom: 12 },
+  title: { fontSize: 18, marginBottom: 12 },
   emptyWrap: { alignItems: 'center', marginTop: 64, paddingHorizontal: 24, gap: 12 },
   emptyText: { textAlign: 'center', fontSize: 14, lineHeight: 22 },
 });

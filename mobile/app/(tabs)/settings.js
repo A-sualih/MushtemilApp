@@ -8,7 +8,8 @@ import { SUPPORTED_LANGUAGES } from '../../src/i18n';
 import { dbGetSyncState } from '../../src/db/database';
 import { syncNewLessonsFromTelegram } from '../../src/services/telegramSync';
 import { useAppStore } from '../../src/store/useAppStore';
-import { getThemeColors } from '../../src/theme/colors';
+import { COLOR_STYLES, getThemeColors } from '../../src/theme/colors';
+import { FONT_STYLES, getFontFamily } from '../../src/theme/typography';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -16,18 +17,24 @@ export default function SettingsScreen() {
 
   const language = useAppStore((s) => s.language);
   const theme = useAppStore((s) => s.theme);
+  const colorStyle = useAppStore((s) => s.colorStyle);
+  const fontStyle = useAppStore((s) => s.fontStyle);
   const fontScale = useAppStore((s) => s.fontScale);
   const autoSyncEnabled = useAppStore((s) => s.autoSyncEnabled);
   const wifiOnlyDownloads = useAppStore((s) => s.wifiOnlyDownloads);
   const syncStatus = useAppStore((s) => s.syncStatus);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setTheme = useAppStore((s) => s.setTheme);
+  const setColorStyle = useAppStore((s) => s.setColorStyle);
+  const setFontStyle = useAppStore((s) => s.setFontStyle);
   const setFontScale = useAppStore((s) => s.setFontScale);
   const setAutoSyncEnabled = useAppStore((s) => s.setAutoSyncEnabled);
   const setWifiOnlyDownloads = useAppStore((s) => s.setWifiOnlyDownloads);
   const setSyncStatus = useAppStore((s) => s.setSyncStatus);
 
-  const colors = getThemeColors(theme);
+  const colors = getThemeColors(theme, colorStyle);
+  const colorStyleList = Array.isArray(COLOR_STYLES) ? COLOR_STYLES : Object.values(COLOR_STYLES);
+  const fontStyleList = Array.isArray(FONT_STYLES) ? FONT_STYLES : Object.values(FONT_STYLES);
   const syncStateQuery = useQuery({ queryKey: ['syncState'], queryFn: dbGetSyncState });
 
   const handleSyncNow = async () => {
@@ -67,14 +74,37 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.container}
     >
       {/* Sync & Offline Database */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('settings.syncSection')) },
+        ]}
+      >
         {t('settings.syncSection')}
       </Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 4 }}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
+        <Text
+          style={{
+            color: colors.text,
+            marginBottom: 4,
+            fontFamily: getFontFamily(fontStyle, 'semibold'),
+          }}
+        >
           Offline Lessons Stored: {totalSaved}
         </Text>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 12 }}>
+        <Text
+          style={{
+            color: colors.textSecondary,
+            fontSize: 12,
+            marginBottom: 12,
+            fontFamily: getFontFamily(fontStyle, 'body'),
+          }}
+        >
           Last sync:{' '}
           {syncStatus.lastSyncedAt
             ? new Date(syncStatus.lastSyncedAt).toLocaleString()
@@ -87,14 +117,20 @@ export default function SettingsScreen() {
           style={[styles.syncBtn, { backgroundColor: colors.primary }]}
         >
           <MaterialCommunityIcons name="sync" size={18} color="#FFFFFF" />
-          <Text style={styles.syncBtnText}>
+          <Text style={[styles.syncBtnText, { fontFamily: getFontFamily(fontStyle, 'semibold') }]}>
             {syncStatus.isSyncing ? t('settings.syncing') : t('settings.syncNow')}
           </Text>
         </Pressable>
 
         {syncStatus.isSyncing || syncStatus.statusText ? (
           <View style={styles.progressWrap}>
-            <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700' }}>
+            <Text
+              style={{
+                color: colors.primary,
+                fontSize: 13,
+                fontFamily: getFontFamily(fontStyle, 'semibold', syncStatus.statusText),
+              }}
+            >
               {syncStatus.statusText ||
                 `Fetched ${syncStatus.fetchedCount} of ${syncStatus.totalEstimate} lessons`}
             </Text>
@@ -109,7 +145,9 @@ export default function SettingsScreen() {
         ) : null}
 
         <View style={styles.toggleRow}>
-          <Text style={{ color: colors.text }}>{t('settings.autoSync')}</Text>
+          <Text style={{ color: colors.text, fontFamily: getFontFamily(fontStyle, 'body', t('settings.autoSync')) }}>
+            {t('settings.autoSync')}
+          </Text>
           <Switch
             value={autoSyncEnabled}
             onValueChange={setAutoSyncEnabled}
@@ -118,7 +156,9 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.toggleRow}>
-          <Text style={{ color: colors.text }}>Download over Wi-Fi only</Text>
+          <Text style={{ color: colors.text, fontFamily: getFontFamily(fontStyle, 'body') }}>
+            Download over Wi-Fi only
+          </Text>
           <Switch
             value={wifiOnlyDownloads}
             onValueChange={setWifiOnlyDownloads}
@@ -128,16 +168,26 @@ export default function SettingsScreen() {
 
         {/* Failed Posts List */}
         <View style={[styles.failedBox, { backgroundColor: colors.surfaceCream, borderColor: colors.border }]}>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13, marginBottom: 4 }}>
+          <Text
+            style={{
+              color: colors.text,
+              fontSize: 13,
+              marginBottom: 4,
+              fontFamily: getFontFamily(fontStyle, 'semibold', t('settings.failedPosts')),
+            }}
+          >
             {t('settings.failedPosts')} ({failedPosts.length})
           </Text>
           {failedPosts.length === 0 ? (
-            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: getFontFamily(fontStyle, 'body') }}>
               All synced posts processed without errors.
             </Text>
           ) : (
             failedPosts.map((fp) => (
-              <Text key={String(fp.post_id)} style={{ color: colors.danger, fontSize: 12, marginTop: 2 }}>
+              <Text
+                key={String(fp.post_id)}
+                style={{ color: colors.danger, fontSize: 12, marginTop: 2, fontFamily: getFontFamily(fontStyle, 'body') }}
+              >
                 • {fp.post_id}: {fp.reason}
               </Text>
             ))
@@ -145,9 +195,137 @@ export default function SettingsScreen() {
         </View>
       </View>
 
+      {/* Color Style */}
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading') },
+        ]}
+      >
+        Color Style
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
+        <View style={styles.styleStack}>
+          {colorStyleList.map((item) => {
+            const active = colorStyle === item.id;
+            const palette = item[theme] || item.light;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => setColorStyle(item.id)}
+                style={[
+                  styles.styleOption,
+                  {
+                    backgroundColor: active ? colors.surfaceAlt : colors.surfaceCream,
+                    borderColor: active ? colors.gold : colors.border,
+                    borderWidth: active ? 1.5 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.swatchRow}>
+                  <View style={[styles.swatchDot, { backgroundColor: item.swatch || palette.primary }]} />
+                  <View style={[styles.swatchDotSmall, { backgroundColor: palette.gold }]} />
+                </View>
+                <Text
+                  style={{
+                    flex: 1,
+                    color: colors.text,
+                    fontSize: 13.5,
+                    fontFamily: getFontFamily(fontStyle, active ? 'heading' : 'semibold', item.label),
+                  }}
+                >
+                  {item.label}
+                </Text>
+                {active ? (
+                  <MaterialCommunityIcons name="check-circle" size={18} color={colors.primary} />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Font Style */}
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading') },
+        ]}
+      >
+        Font Style
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
+        <View style={styles.styleStack}>
+          {fontStyleList.map((item) => {
+            const active = fontStyle === item.id;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => setFontStyle(item.id)}
+                style={[
+                  styles.styleOption,
+                  {
+                    backgroundColor: active ? colors.surfaceAlt : colors.surfaceCream,
+                    borderColor: active ? colors.gold : colors.border,
+                    borderWidth: active ? 1.5 : 1,
+                  },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      color: colors.text,
+                      fontSize: 14,
+                      fontFamily: getFontFamily(item.id, 'heading', item.label),
+                    }}
+                  >
+                    {item.label}
+                  </Text>
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: 12,
+                      marginTop: 2,
+                      fontFamily: getFontFamily(item.id, 'body', item.subtitle),
+                    }}
+                  >
+                    {item.subtitle} • ኪታብ • بسم الله
+                  </Text>
+                </View>
+                {active ? (
+                  <MaterialCommunityIcons name="check-circle" size={18} color={colors.primary} />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
       {/* Theme */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('settings.theme')}</Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('settings.theme')) },
+        ]}
+      >
+        {t('settings.theme')}
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
         <View style={styles.chipRow}>
           {[
             { id: 'light', label: t('settings.themeLight') },
@@ -168,7 +346,12 @@ export default function SettingsScreen() {
                 ]}
               >
                 <Text
-                  style={{ color: active ? '#FFFFFF' : colors.text, fontWeight: '700', fontSize: 12, textAlign: 'center' }}
+                  style={{
+                    color: active ? '#FFFFFF' : colors.text,
+                    fontSize: 12,
+                    textAlign: 'center',
+                    fontFamily: getFontFamily(fontStyle, 'semibold', item.label),
+                  }}
                 >
                   {item.label}
                 </Text>
@@ -179,8 +362,20 @@ export default function SettingsScreen() {
       </View>
 
       {/* Language */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('settings.language')}</Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('settings.language')) },
+        ]}
+      >
+        {t('settings.language')}
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
         <View style={styles.chipRow}>
           {SUPPORTED_LANGUAGES.map((lang) => {
             const active = language === lang.code;
@@ -197,7 +392,12 @@ export default function SettingsScreen() {
                   },
                 ]}
               >
-                <Text style={{ color: active ? '#FFFFFF' : colors.text, fontWeight: '700' }}>
+                <Text
+                  style={{
+                    color: active ? '#FFFFFF' : colors.text,
+                    fontFamily: getFontFamily(fontStyle, 'semibold', lang.label),
+                  }}
+                >
                   {lang.label}
                 </Text>
               </Pressable>
@@ -207,8 +407,20 @@ export default function SettingsScreen() {
       </View>
 
       {/* Font Size */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('settings.fontSize')}</Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('settings.fontSize')) },
+        ]}
+      >
+        {t('settings.fontSize')}
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
         <View style={styles.chipRow}>
           {[
             { val: 0.9, label: 'A-' },
@@ -229,7 +441,12 @@ export default function SettingsScreen() {
                   },
                 ]}
               >
-                <Text style={{ color: active ? '#FFFFFF' : colors.text, fontWeight: '800' }}>
+                <Text
+                  style={{
+                    color: active ? '#FFFFFF' : colors.text,
+                    fontFamily: getFontFamily(fontStyle, 'heading'),
+                  }}
+                >
                   {item.label}
                 </Text>
               </Pressable>
@@ -239,12 +456,36 @@ export default function SettingsScreen() {
       </View>
 
       {/* About */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('settings.about')}</Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={{ color: colors.text, fontWeight: '700' }}>
+      <Text
+        style={[
+          styles.sectionTitle,
+          { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', t('settings.about')) },
+        ]}
+      >
+        {t('settings.about')}
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow },
+        ]}
+      >
+        <Text
+          style={{
+            color: colors.text,
+            fontFamily: getFontFamily(fontStyle, 'heading', 'የኪታብ ሪከርዶች ስብስብ'),
+          }}
+        >
           የኪታብ ሪከርዶች ስብስብ — ሸይኽ አቡ ኒብራስ ሙስጦፋ
         </Text>
-        <Text style={{ color: colors.textSecondary, marginTop: 4, fontSize: 12 }}>
+        <Text
+          style={{
+            color: colors.textSecondary,
+            marginTop: 4,
+            fontSize: 12,
+            fontFamily: getFontFamily(fontStyle, 'body'),
+          }}
+        >
           Source: t.me/AbuNibrase_and_Namuse • Version {Constants.expoConfig?.version || '1.0.0'}
         </Text>
       </View>
@@ -254,12 +495,40 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, paddingBottom: 36 },
-  sectionTitle: { fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 8 },
+  sectionTitle: { fontSize: 15, marginBottom: 8, marginTop: 8 },
   card: {
     padding: 15,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 10,
+    marginBottom: 12,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  styleStack: { gap: 8 },
+  styleOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  swatchDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+  },
+  swatchDotSmall: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   syncBtn: {
     flexDirection: 'row',
@@ -270,7 +539,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 10,
   },
-  syncBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  syncBtnText: { color: '#FFFFFF', fontSize: 14 },
   progressWrap: { marginBottom: 10 },
   progressTrack: { height: 6, borderRadius: 3, marginTop: 6, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
