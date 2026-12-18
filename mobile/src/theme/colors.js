@@ -144,8 +144,9 @@ export const CATEGORY_ACCENTS = {
   '11111111-1111-1111-1111-111111111105': '#9333EA', // Tazkiyah - Amethyst
   '11111111-1111-1111-1111-111111111106': '#B45309', // Khutbah - Amber
   '11111111-1111-1111-1111-111111111107': '#0369A1', // Muhadara - Sapphire
-  '11111111-1111-1111-1111-111111111108': '#4338CA', // Nahw & Sarf - Indigo
+  '11111111-1111-1111-1111-111111111108': '#4338CA', // Nahw - Indigo
   '11111111-1111-1111-1111-111111111109': '#15803D', // Fiqh & Q&A - Forest
+  '11111111-1111-1111-1111-111111111110': '#0D9488', // Sarf - Teal
 };
 
 export function getThemeColors(scheme, colorStyle = 'emerald') {

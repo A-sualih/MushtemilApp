@@ -16,8 +16,10 @@ async function ensureState() {
     // ignore storage read error
   }
 
+  const bundledSeedVersion = `derse_v2:${importedCatalog?.lessons?.length || 0}`;
   if (!state) {
     state = {
+      seedVersion: bundledSeedVersion,
       series: importedCatalog.series || [],
       lessons: importedCatalog.lessons || [],
       readingProgress: {},
@@ -26,6 +28,12 @@ async function ensureState() {
       lastSyncedAt: null,
       failedPosts: [],
     };
+  } else if (state.seedVersion !== bundledSeedVersion) {
+    const syncedOnly = (state.lessons || []).filter((l) => String(l.id).startsWith('tg-sync-'));
+    state.seedVersion = bundledSeedVersion;
+    state.series = importedCatalog.series || [];
+    state.lessons = [...syncedOnly, ...(importedCatalog.lessons || [])];
+    await persist();
   }
   return state;
 }

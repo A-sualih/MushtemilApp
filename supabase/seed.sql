@@ -12,8 +12,9 @@ VALUES
     ('11111111-1111-1111-1111-111111111105', 'ተዝኪያ እና አደብ', 'التزكية والآداب', 'Tazkiyah & Adab', 'heart-outline', 5, true),
     ('11111111-1111-1111-1111-111111111106', 'ኹጥባ', 'الخطبة', 'Khutbah', 'microphone-variant', 6, true),
     ('11111111-1111-1111-1111-111111111107', 'ሙሐደራ እና ነሲሐ', 'المحاضرة والنصيحة', 'Muhadara & Nasiha', 'account-voice', 7, true),
-    ('11111111-1111-1111-1111-111111111108', 'ነህው እና ሶርፍ', 'النحو والصرف', 'Nahw & Sarf', 'translate', 8, true),
-    ('11111111-1111-1111-1111-111111111109', 'ፊቅህ እና ጥያቄና መልስ', 'الفقه والفتاوى', 'Fiqh & Q&A', 'help-circle-outline', 9, true)
+    ('11111111-1111-1111-1111-111111111108', 'ነህው', 'النحو', 'Nahw', 'translate', 8, true),
+    ('11111111-1111-1111-1111-111111111110', 'ሶርፍ', 'الصرف', 'Sarf', 'alphabetical-variant', 9, true),
+    ('11111111-1111-1111-1111-111111111109', 'ፊቅህ እና ጥያቄና መልስ', 'الفقه والفتاوى', 'Fiqh & Q&A', 'help-circle-outline', 10, true)
 ON CONFLICT (id) DO UPDATE SET
     name_am = EXCLUDED.name_am,
     name_ar = EXCLUDED.name_ar,

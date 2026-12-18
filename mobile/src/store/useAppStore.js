@@ -16,10 +16,7 @@ export const useAppStore = create(
       autoSyncEnabled: true,
       notificationTopics: {
         lessons: true,
-        news: true,
-        fatwa: true,
         khutbah: true,
-        announcements: true,
       },
       positions: {},
       downloads: {},

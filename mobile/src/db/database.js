@@ -74,10 +74,13 @@ export async function initLocalDatabase() {
     const metaRow = await db.getFirstAsync(
       "SELECT value FROM sync_meta WHERE key = 'seed_version'"
     );
-    const bundledSeedVersion = String(importedCatalog?.lessons?.length || 0);
+    const bundledSeedVersion = `derse_v2:${importedCatalog?.lessons?.length || 0}`;
 
     if (!metaRow || metaRow.value !== bundledSeedVersion) {
       await db.withTransactionAsync(async () => {
+        await db.runAsync('DELETE FROM series');
+        await db.runAsync("DELETE FROM lessons WHERE id NOT LIKE 'tg-sync-%'");
+
         for (const s of importedCatalog.series || []) {
           await db.runAsync(
             `INSERT OR REPLACE INTO series
@@ -99,7 +102,7 @@ export async function initLocalDatabase() {
 
         for (const l of importedCatalog.lessons || []) {
           await db.runAsync(
-            `INSERT OR IGNORE INTO lessons
+            `INSERT OR REPLACE INTO lessons
               (id, telegram_post_id, telegram_url, series_id, series_title, category_id, category_name, part, title, full_text, speaker, book_author, audio_url, duration_sec, size_mb, published_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [

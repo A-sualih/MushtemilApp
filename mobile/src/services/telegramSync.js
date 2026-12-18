@@ -41,6 +41,53 @@ function isOtherSpeaker(s = '') {
   );
 }
 
+function isNonDerseAnnouncement(title = '', text = '', audioSrc = '') {
+  const combined = `${title}\n${text}`;
+  if (/We're talking about|Click the link|s\.imoim\.net/i.test(combined)) return true;
+  if (/^[0-9\uFE0F\u20E3\s]+$/.test(text.trim())) return true;
+  if (audioSrc || /ሪከርድ\s*ቁጥር|ክፍል\s*\d+|ርዝመት|ረዝመቱ|⏱|🕔|🕰/i.test(combined)) return false;
+  return /አስደሳች\s*ዜና|ሰበር\s*ዜና|አዋጅ\s*አዋጅ|بشرى\s*سارة|የደስታ\s*ብስራታችን|ፕሮግራሙ\s*የሚጀምርበት|ነገን\s*እሁድን|ቀጠሮ\s*አለን|ገባ\s*ገባ\s*በሉማ|ተጀመረ\s*ተጀመረ/i.test(
+    combined
+  );
+}
+
+function classifySyncedLesson(title = '', text = '') {
+  const txt = `${title}\n${text}`;
+  if (/(?:^|\s)(?:ሶርፍ|الصرف|علم\s*الصرف|መቅሱድ|መቅሡድ|المقصود|لامية\s*الأفعال|متن\s*البناء)(?:$|\s)/i.test(txt)) {
+    return { category_id: '11111111-1111-1111-1111-111111111110', category_name: 'Sarf', series_id: null, series_title: null };
+  }
+  if (/(?:^|\s)(?:ነህው|النحو|علم\s*النحو|አጁሩሚያ|الآجرومية|ሙምቲእ|ሙተሚማ|متممة|إعراب|ኢዕራብ)(?:$|\s)/i.test(txt)) {
+    return { category_id: '11111111-1111-1111-1111-111111111108', category_name: 'Nahw', series_id: null, series_title: null };
+  }
+  if (/ጥያቄና\s*መልስ|ፈትዋ|ፈተዋ|فتاوى|فتوى/i.test(txt)) {
+    return {
+      category_id: '11111111-1111-1111-1111-111111111109',
+      category_name: 'Fiqh & Q&A',
+      series_id: '44444444-4444-4444-4444-444444440003',
+      series_title: 'የእሁድ ማታ ጥያቄና መልስ (ፈትዋ)',
+    };
+  }
+  if (/ኹጥባ|خطبة/i.test(txt)) {
+    return { category_id: '11111111-1111-1111-1111-111111111106', category_name: 'Khutbah', series_id: null, series_title: null };
+  }
+  if (/ተውሂድ|ተውሒድ|توحيد|ሽርክ|شرك|ዓቂዳ|አቂዳ|عقيدة/i.test(title)) {
+    return { category_id: '11111111-1111-1111-1111-111111111101', category_name: 'Aqeedah', series_id: null, series_title: null };
+  }
+  if (/መንሀጅ|منهج|ሰለፍያ|السلفية|ቢድዓ|بدعة/i.test(title)) {
+    return { category_id: '11111111-1111-1111-1111-111111111102', category_name: 'Manhaj', series_id: null, series_title: null };
+  }
+  if (/ተፍሲር|تفسير|ሲራ|السيرة|ታሪክ/i.test(title)) {
+    return { category_id: '11111111-1111-1111-1111-111111111103', category_name: 'Tafsir & Seerah', series_id: null, series_title: null };
+  }
+  if (/ሐዲስ|ሀዲስ|ሀድስ|حديث/i.test(title)) {
+    return { category_id: '11111111-1111-1111-1111-111111111104', category_name: 'Hadith', series_id: null, series_title: null };
+  }
+  if (/ሶብር|الصبر|ምቀኝነት|ቀልብ|ተዋዱዕ|ዙህድ|አኽላቅ/i.test(title)) {
+    return { category_id: '11111111-1111-1111-1111-111111111105', category_name: 'Tazkiyah & Adab', series_id: null, series_title: null };
+  }
+  return { category_id: '11111111-1111-1111-1111-111111111107', category_name: 'Muhadara & Nasiha', series_id: null, series_title: null };
+}
+
 function parseTelegramPage(html) {
   const posts = [];
   const blocks = html.split('<div class="tgme_widget_message_wrap');
@@ -129,15 +176,17 @@ export async function syncNewLessonsFromTelegram({ onProgress } = {}) {
             ? p.docTitle
             : fullText.split('\n')[0]?.slice(0, 120) || `ሸይኽ አቡ ኒብራስ #${p.id}`;
 
-        const isQa = /ጥያቄ/.test(`${title} ${fullText}`);
+        if (isNonDerseAnnouncement(title, fullText, p.audioSrc)) continue;
+
+        const target = classifySyncedLesson(title, fullText);
         collectedLessons.push({
           id: `tg-sync-${p.id}`,
           telegram_post_id: p.id,
           telegram_url: `https://t.me/AbuNibrase_and_Namuse/${p.id}`,
-          series_id: isQa ? '44444444-4444-4444-4444-444444440003' : null,
-          series_title: isQa ? 'የእሁድ ማታ ጥያቄና መልስ (ፈትዋ)' : null,
-          category_id: isQa ? '11111111-1111-1111-1111-111111111109' : '11111111-1111-1111-1111-111111111107',
-          category_name: isQa ? 'Fiqh & Q&A' : 'Muhadara & Nasiha',
+          series_id: target.series_id,
+          series_title: target.series_title,
+          category_id: target.category_id,
+          category_name: target.category_name,
           part: null,
           title,
           full_text: fullText || title,

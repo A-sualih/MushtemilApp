@@ -77,12 +77,21 @@ export const MOCK_CATEGORIES = [
   },
   {
     id: '11111111-1111-1111-1111-111111111108',
-    name_am: 'ነህው እና ሶርፍ',
-    name_ar: 'النحو والصرف',
-    name_en: 'Nahw & Sarf',
+    name_am: 'ነህው',
+    name_ar: 'النحو',
+    name_en: 'Nahw',
     parent_id: null,
     icon: 'translate',
     sort_order: 8,
+  },
+  {
+    id: '11111111-1111-1111-1111-111111111110',
+    name_am: 'ሶርፍ',
+    name_ar: 'الصرف',
+    name_en: 'Sarf',
+    parent_id: null,
+    icon: 'alphabetical-variant',
+    sort_order: 9,
   },
   {
     id: '11111111-1111-1111-1111-111111111109',
@@ -91,23 +100,10 @@ export const MOCK_CATEGORIES = [
     name_en: 'Fiqh & Q&A',
     parent_id: null,
     icon: 'help-circle-outline',
-    sort_order: 9,
+    sort_order: 10,
   },
 ];
 
-// All extracted series & lessons from importedCatalog.json (16 series, 949 lessons)
+// All extracted derse series & lessons from importedCatalog.json (16 series, 995 derse lessons)
 export const MOCK_SERIES = importedCatalog.series;
 export const MOCK_LESSONS = importedCatalog.lessons;
-
-export const MOCK_NEWS = [
-  {
-    id: 'news-channel-info',
-    title: 'የኪታብ ሪከርዶች ስብስብ (በሸይኽ አቡ ኒብራስ)',
-    body: 'ሁሉም የሸይኽ አቡ ኒብራስ ሙስጦፋ ተከታታይ ኪታቦች፣ ሙሐደራዎች እና የእሁድ ጥያቄና መልሶች (t.me/AbuNibrase_and_Namuse)። ለአስተያየት፡ @Abdelah1357',
-    pinned: true,
-    published_at: '2026-12-15T00:00:00Z',
-  },
-];
-
-export const MOCK_FATWAS = [];
-export const MOCK_SCHEDULE = [];

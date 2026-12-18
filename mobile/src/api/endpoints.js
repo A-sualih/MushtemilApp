@@ -10,7 +10,7 @@ import {
   dbGetStandaloneByCategory,
   dbSearchLessons,
 } from '../db/database';
-import { MOCK_CATEGORIES, MOCK_NEWS, MOCK_SCHEDULE } from './mockData';
+import { MOCK_CATEGORIES } from './mockData';
 
 export async function fetchCategories() {
   const [counts, series] = await Promise.all([dbGetCategoryCounts(), dbGetAllSeries()]);
@@ -74,13 +74,5 @@ export async function searchCatalog(queryText, categoryId = null) {
       )
     : allSeries;
 
-  return { series, lessons, news: MOCK_NEWS, fatwas: [] };
-}
-
-export async function fetchNews() {
-  return MOCK_NEWS;
-}
-
-export async function fetchSchedule() {
-  return MOCK_SCHEDULE;
+  return { series, lessons };
 }
