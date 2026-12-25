@@ -118,7 +118,9 @@ export default function HomeScreen() {
   const categories = categoriesQuery.data || [];
   const seriesList = seriesQuery.data || [];
   const pdfs = pdfsQuery.data || [];
-  const latestLessons = latestQuery.data || [];
+  const latestLessons = (latestQuery.data || []).filter(
+    (l) => l.series_id !== 'f1fa0a17-fd3c-4626-a07f-694486c3a3ba'
+  );
   const continueList = continueQuery.data || [];
   const progressMap = progressMapQuery.data || {};
   const totalLessonsCount = categories.reduce((sum, cat) => sum + (cat.item_count || 0), 0);
@@ -737,62 +739,49 @@ export default function HomeScreen() {
               colors={colors}
               titleFontFamily={getFontFamily(fontStyle, 'heading')}
             />
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={pdfs}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={{ gap: 11, paddingVertical: 2 }}
-              renderItem={({ item }) => {
-                const catAccent = CATEGORY_ACCENTS[item.category_id] || colors.primary;
-                return (
-                  <Pressable
-                    onPress={() =>
-                      router.push({
-                        pathname: '/pdf',
-                        params: { url: item.url, title: item.title },
-                      })
-                    }
-                    style={({ pressed }) => [
-                      styles.pdfCard,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                        shadowColor: colors.shadow,
-                        transform: [{ scale: pressed ? 0.97 : 1 }],
-                      },
-                    ]}
-                  >
-                    <View style={styles.pdfTopRow}>
-                      <View style={[styles.pdfIconBox, { backgroundColor: '#9F2B2B1A' }]}>
-                        <MaterialCommunityIcons name="file-pdf-box" size={22} color="#B42318" />
-                      </View>
-                      {item.size_mb > 0 ? (
-                        <Text style={[styles.pdfSize, { color: colors.textMuted }]}>
-                          {item.size_mb} MB
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text
-                      style={[
-                        styles.pdfTitle,
-                        { color: colors.text, fontFamily: getFontFamily(fontStyle, 'heading', item.title) },
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {item.title}
-                    </Text>
-                    <View style={styles.pdfFooter}>
-                      <View style={[styles.pdfCatDot, { backgroundColor: catAccent }]} />
-                      <Text style={[styles.pdfCatText, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {item.category_name}
-                      </Text>
-                      <PdfDownloadButton url={item.url} size={28} />
-                    </View>
-                  </Pressable>
-                );
-              }}
-            />
+            <Pressable
+              onPress={() => router.push('/(tabs)/topics')}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  padding: 16,
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  shadowColor: colors.shadow,
+                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                },
+              ]}
+            >
+              <View style={[styles.pdfIconBox, { backgroundColor: '#9F2B2B1A', width: 52, height: 52, borderRadius: 16 }]}>
+                <MaterialCommunityIcons name="file-pdf-box" size={30} color="#B42318" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    color: colors.text,
+                    fontSize: 16,
+                    fontFamily: getFontFamily(fontStyle, 'heading'),
+                  }}
+                >
+                  PDFs
+                </Text>
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 12.5,
+                    marginTop: 2,
+                    fontFamily: getFontFamily(fontStyle, 'body'),
+                  }}
+                >
+                  {pdfs.length} Kitab PDFs • Tap to browse all
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={24} color={colors.textMuted} />
+            </Pressable>
           </View>
         ) : null}
 
