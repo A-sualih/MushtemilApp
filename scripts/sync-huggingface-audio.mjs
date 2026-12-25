@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
- * Syncs audio files uploaded to a public Hugging Face Dataset (or Model) repo
+ * Syncs audio & PDF files from a public Hugging Face Dataset (or Model) repo
  * into mobile/src/api/importedCatalog.json and supabase/seed_abunibras.sql.
  *
- * Recommended Hugging Face folder layout:
- *   usul-thalathah/001.mp3
- *   mutammimah/001.mp3 ... 069.mp3
- *   al-mumti/001.mp3
- *   kashf-shubuhat/001.mp3
- *   qa/001.mp3 ... 062.mp3
- *   (or any descriptive filenames containing series name + part number)
+ * - Follows Hugging Face Link pagination (handles 2,433 - 10,000+ files cleanly)
+ * - Matches existing lessons by exact audio_url / audio_file_rel FIRST (zero duplicates!)
+ * - Parses both Western (0-9) and Arabic-Indic (٠-٩) part numbers
+ * - Maps extra uploaded Abunibras Kitabs (النصح السديد, منظومة الحائية, هذه دعوتنا وعقيدتنا, etc.)
+ *   into their exact series & categories with real live Hugging Face URLs and sizes!
  *
  * Usage:
  *   node scripts/sync-huggingface-audio.mjs https://huggingface.co/datasets/<owner>/<repo>
@@ -22,13 +20,20 @@ import crypto from 'node:crypto';
 const [, , hfUrl] = process.argv;
 
 if (!hfUrl) {
-  console.error('Usage: node scripts/sync-huggingface-audio.mjs https://huggingface.co/datasets/<owner>/<repo>');
+  console.error(
+    'Usage: node scripts/sync-huggingface-audio.mjs https://huggingface.co/datasets/<owner>/<repo>'
+  );
   process.exit(1);
 }
 
-const parsed = hfUrl.trim().replace(/\/+$/, '').match(/huggingface\.co\/(datasets\/)?([^/]+)\/([^/]+)/i);
+const parsed = hfUrl
+  .trim()
+  .replace(/\/+$/, '')
+  .match(/huggingface\.co\/(datasets\/)?([^/]+)\/([^/]+)/i);
 if (!parsed) {
-  console.error('Invalid Hugging Face URL. Expected: https://huggingface.co/datasets/<owner>/<repo>');
+  console.error(
+    'Invalid Hugging Face URL. Expected: https://huggingface.co/datasets/<owner>/<repo>'
+  );
   process.exit(1);
 }
 
@@ -36,127 +41,321 @@ const isDataset = Boolean(parsed[1]);
 const owner = parsed[2];
 const repo = parsed[3];
 const kind = isDataset ? 'datasets' : 'models';
-const apiUrl = `https://huggingface.co/api/${kind}/${owner}/${repo}/tree/main?recursive=true`;
+const initialApiUrl = `https://huggingface.co/api/${kind}/${owner}/${repo}/tree/main?recursive=true&limit=1000`;
 const resolvePrefix = isDataset
   ? `https://huggingface.co/datasets/${owner}/${repo}/resolve/main`
   : `https://huggingface.co/${owner}/${repo}/resolve/main`;
 
-console.log(`Fetching file list from: ${apiUrl}`);
-const res = await fetch(apiUrl);
-if (!res.ok) {
-  console.error(`Failed to query Hugging Face API (${res.status}). Make sure the repo is public.`);
-  process.exit(1);
+const AUDIO_EXT_RE = /\.(mp3|m4a|aac|ogg|opus|wav|flac|amr)$/i;
+const PDF_EXT_RE = /\.pdf$/i;
+
+function getNextLink(linkHeader) {
+  if (!linkHeader) return null;
+  for (const part of linkHeader.split(',')) {
+    const match = part.match(/<([^>]+)>\s*;\s*rel="next"/i);
+    if (match) return match[1];
+  }
+  return null;
 }
 
-const entries = await res.json();
-const audioFiles = entries.filter(
-  (e) => e.type === 'file' && /\.(mp3|m4a|aac|ogg|opus|wav)$/i.test(e.path)
-);
+async function fetchWithRetry(url, attempts = 3) {
+  let lastErr = null;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (res.status >= 500 || res.status === 429) {
+          throw new Error(`HTTP ${res.status} (retryable)`);
+        }
+        throw new Error(`HTTP ${res.status}. Make sure the repo is public.`);
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts) {
+        const waitMs = 600 * i;
+        console.warn(`  Retry ${i}/${attempts - 1} for ${url} after ${waitMs}ms (${err.message})`);
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+  }
+  throw lastErr;
+}
 
-console.log(`Found ${audioFiles.length} audio files on Hugging Face.`);
+async function fetchAllRepoEntries(startUrl) {
+  const allEntries = [];
+  const seenUrls = new Set();
+  let nextUrl = startUrl;
+  let page = 1;
 
-const catalogPath = path.resolve('mobile/src/api/importedCatalog.json');
-const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+  while (nextUrl && !seenUrls.has(nextUrl)) {
+    seenUrls.add(nextUrl);
+    console.log(`Fetching page ${page}: ${nextUrl}`);
+    const res = await fetchWithRetry(nextUrl);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      allEntries.push(...data);
+      console.log(`  Page ${page}: ${data.length} entries (total so far: ${allEntries.length})`);
+    }
+    nextUrl = getNextLink(res.headers.get('link'));
+    page++;
+  }
+
+  return allEntries;
+}
 
 function stableUuid(seed) {
   const hex = crypto.createHash('md5').update(seed).digest('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+function toWesternDigits(s = '') {
+  return String(s).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 function norm(s = '') {
-  return decodeURIComponent(String(s))
+  return toWesternDigits(decodeURIComponent(String(s)))
     .toLowerCase()
+    .replace(/\u0640/g, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function extractPart(filePath) {
-  const base = path.basename(filePath, path.extname(filePath));
-  const m = base.match(/(?:part|ክፍል|درس|p)?\s*(\d{1,3})\b/i) || base.match(/(\d{1,3})$/);
-  return m ? Number(m[1]) : null;
+  const base = toWesternDigits(path.basename(filePath, path.extname(filePath)));
+  const tagged = base.match(/(?:part|ክፍል|درس|ቁ|p|ep|track)\s*[-_=#:\s]*(\d{1,4})\b/i);
+  if (tagged) return Number(tagged[1]);
+  const leading = base.match(/^(\d{1,4})\b/);
+  if (leading) return Number(leading[1]);
+  const nums = base.match(/\d{1,4}/g);
+  return nums ? Number(nums[nums.length - 1]) : null;
 }
 
-const FOLDER_TO_SERIES_HINT = [
-  { hint: /usul|thalath|ኡሱል|ሰላሳ|الأصول/i, seriesId: '44444444-4444-4444-4444-444444440001' },
-  { hint: /mumti|ሙምቲ|الممتع/i, seriesId: '44444444-4444-4444-4444-444444440002' },
-  { hint: /qa|fatwa|ጥያቄ|ፈትዋ/i, seriesId: '44444444-4444-4444-4444-444444440003' },
-  { hint: /dur|nadid|ነዲድ|الدر/i, seriesId: '44444444-4444-4444-4444-444444440004' },
-  { hint: /kashf|shubuhat|ከሽፍ|كشف/i, seriesId: '44444444-4444-4444-4444-444444440005' },
-  { hint: /fusul.*sir|sira|sirah|ፉሱል|ሲራ|الفصول/i, seriesId: '44444444-4444-4444-4444-444444440006' },
-  { hint: /tathir|ተጥሒር|تطهير/i, seriesId: '44444444-4444-4444-4444-444444440007' },
-  { hint: /mutammim|ሙተሚ|متممة/i, seriesId: '44444444-4444-4444-4444-444444440008' },
-  { hint: /mawlid|መውሊድ/i, seriesId: '44444444-4444-4444-4444-444444440009' },
-  { hint: /tarikh|seerah|history|ታሪክ|ነብያት/i, seriesId: '44444444-4444-4444-4444-444444440010' },
-  { hint: /ramadan|ረመዷን|رمضان/i, seriesId: '44444444-4444-4444-4444-444444440011' },
-  { hint: /maqsud|መቅሱድ|المقصود/i, seriesId: '44444444-4444-4444-4444-444444440012' },
-  { hint: /siyam|fasting|صيام/i, seriesId: '44444444-4444-4444-4444-444444440013' },
-  { hint: /istiwa|ስቲዋእ|الاستواء/i, seriesId: '44444444-4444-4444-4444-444444440014' },
-  { hint: /salaf|ምክር/i, seriesId: '44444444-4444-4444-4444-444444440015' },
-  { hint: /tuhfa|marakiz|تحفة/i, seriesId: '44444444-4444-4444-4444-444444440016' },
+function cleanDisplayTitle(filePath) {
+  const base = path.basename(filePath, path.extname(filePath));
+  return base
+    .replace(/[=-]{2,}/g, ' ')
+    .replace(/^[.,\s]+|[.,\s]+$/g, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+console.log(`Syncing Hugging Face ${kind} repo: ${owner}/${repo}`);
+const entries = await fetchAllRepoEntries(initialApiUrl);
+const audioFiles = entries
+  .filter((e) => e.type === 'file' && AUDIO_EXT_RE.test(e.path))
+  .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+const pdfFiles = entries
+  .filter((e) => e.type === 'file' && PDF_EXT_RE.test(e.path))
+  .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+
+console.log(
+  `Found ${audioFiles.length} audio files and ${pdfFiles.length} PDF files on Hugging Face (${entries.length} total entries).`
+);
+
+const catalogPath = path.resolve('mobile/src/api/importedCatalog.json');
+const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+catalog.series = Array.isArray(catalog.series) ? catalog.series : [];
+catalog.lessons = Array.isArray(catalog.lessons) ? catalog.lessons : [];
+
+// Helper to find or create a series by Amharic title
+function findOrCreateSeries({ title_am, title_ar, category_id, description }) {
+  let existing = catalog.series.find((s) => s.title_am === title_am);
+  if (!existing) {
+    existing = {
+      id: stableUuid(`abunibras-series:${title_am}`),
+      title_am,
+      title_ar: title_ar || title_am,
+      category_id,
+      author: 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
+      book_author: '',
+      total_parts: 0,
+      is_completed: true,
+      description: description || 'Audio Kitab series from t.me/abdelahyimer',
+    };
+    catalog.series.push(existing);
+  }
+  return existing;
+}
+
+// Known extra series mapping rules (matched against filenames NOT already linked in catalog)
+const EXTRA_SERIES_RULES = [
+  {
+    match: /النصح\s*السديد/i,
+    title_am: 'አኑስሁ ሰዲድ',
+    title_ar: 'النصح السديد',
+    category_id: '11111111-1111-1111-1111-111111111102',
+    category_name: 'Manhaj',
+  },
+  {
+    match: /هذه[\s_]*دع?و?تنا|hazihi[\s_]*deawetuna/i,
+    title_am: 'ሀዚሂ ደእወቱና ወአቂደቱና',
+    title_ar: 'هذه دعوتنا وعقيدتنا',
+    category_id: '11111111-1111-1111-1111-111111111101',
+    category_name: 'Aqeedah',
+  },
+  {
+    match: /الح[آا]ئية|أبي[\s_]*بكر[\s_]*بن[\s_]*أبي[\s_]*داود/i,
+    title_am: 'መንዙመቱል ሓኢያ (شرح الحائية)',
+    title_ar: 'منظومة الحائية لأبي بكر بن أبي داود',
+    category_id: '11111111-1111-1111-1111-111111111101',
+    category_name: 'Aqeedah',
+  },
+  {
+    match: /الوادعي/i,
+    title_am: null, // standalone biography audio
+    title_ar: null,
+    category_id: '11111111-1111-1111-1111-111111111102',
+    category_name: 'Manhaj',
+  },
 ];
 
-const seriesById = new Map(catalog.series.map((s) => [s.id, s]));
+// Build O(1) lookup indices prioritizing exact Hugging Face URL / relative path!
+const lessonByUrl = new Map();
+const lessonByRelPath = new Map();
+const lessonById = new Map();
+const lessonByNormTitle = new Map();
+
+for (const l of catalog.lessons) {
+  lessonById.set(l.id, l);
+  if (l.audio_url) {
+    lessonByUrl.set(l.audio_url, l);
+  }
+  if (l.audio_file_rel) {
+    lessonByRelPath.set(l.audio_file_rel, l);
+  }
+  const tNorm = norm(l.title);
+  if (tNorm && !lessonByNormTitle.has(tNorm)) {
+    lessonByNormTitle.set(tNorm, l);
+  }
+}
+
 let matchedCount = 0;
 let addedCount = 0;
+let totalBytes = 0;
+const addedSummary = [];
 
 for (const file of audioFiles) {
   const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
   const streamUrl = `${resolvePrefix}/${encodedPath}`;
-  const sizeMb = file.size ? Number((file.size / (1024 * 1024)).toFixed(2)) : 0;
-  const part = extractPart(file.path);
-  const pathNorm = norm(file.path);
+  const sizeBytes = Number(file.size) || 0;
+  totalBytes += sizeBytes;
+  const sizeMb = sizeBytes ? Number((sizeBytes / (1024 * 1024)).toFixed(2)) : 0;
+  const syntheticId = stableUuid(`hf:${file.path}`);
 
-  const hintMatch = FOLDER_TO_SERIES_HINT.find((h) => h.hint.test(pathNorm));
-  const series = hintMatch ? seriesById.get(hintMatch.seriesId) : null;
+  // 1. Exact match by URL, relative path, or synthetic ID (zero duplicates!)
+  let existing =
+    lessonByUrl.get(streamUrl) ||
+    lessonByRelPath.get(file.path) ||
+    lessonById.get(syntheticId) ||
+    null;
 
-  // Try matching an existing lesson by (series_id + part) or exact title similarity
-  let existing = null;
-  if (series && part !== null) {
-    existing = catalog.lessons.find((l) => l.series_id === series.id && l.part === part);
-  }
+  // 2. Fallback: exact normalized filename title match (only for non-numeric filenames)
   if (!existing) {
-    const baseName = norm(path.basename(file.path, path.extname(file.path)));
-    existing = catalog.lessons.find((l) => norm(l.title) === baseName || norm(l.title).includes(baseName));
+    const baseNorm = norm(path.basename(file.path, path.extname(file.path)));
+    if (baseNorm.length >= 6 && !/^\d+$/.test(baseNorm)) {
+      existing = lessonByNormTitle.get(baseNorm) || null;
+    }
   }
 
   if (existing) {
     existing.audio_url = streamUrl;
+    existing.audio_file_rel = file.path;
     if (sizeMb > 0) existing.size_mb = sizeMb;
     matchedCount++;
-  } else {
-    const baseTitle = path.basename(file.path, path.extname(file.path)).replace(/[_-]+/g, ' ').trim();
-    catalog.lessons.push({
-      id: stableUuid(`hf:${file.path}`),
-      telegram_post_id: null,
-      telegram_url: null,
-      series_id: series?.id || null,
-      series_title: series?.title_am || null,
-      category_id: series?.category_id || '11111111-1111-1111-1111-111111111107',
-      category_name: series ? 'Series' : 'Muhadara & Nasiha',
-      part,
-      title: baseTitle,
-      speaker: 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
-      book_author: series?.book_author || '',
-      audio_url: streamUrl,
-      duration_sec: 0,
-      size_mb: sizeMb,
-      published_at: new Date().toISOString(),
-    });
-    if (series) {
-      series.total_parts = Math.max(series.total_parts, catalog.lessons.filter((l) => l.series_id === series.id).length);
-    }
-    addedCount++;
+    continue;
+  }
+
+  // New audio file on Hugging Face not yet in catalog -> classify into its exact series!
+  const fileName = path.basename(file.path);
+  const rule = EXTRA_SERIES_RULES.find((r) => r.match.test(fileName));
+  const series =
+    rule && rule.title_am
+      ? findOrCreateSeries({
+          title_am: rule.title_am,
+          title_ar: rule.title_ar,
+          category_id: rule.category_id,
+        })
+      : null;
+
+  const part = extractPart(file.path);
+  const title = cleanDisplayTitle(file.path);
+  const categoryId = series?.category_id || rule?.category_id || '11111111-1111-1111-1111-111111111107';
+  const categoryName = rule?.category_name || (series ? 'Series' : 'Muhadara & Nasiha');
+
+  const newLesson = {
+    id: syntheticId,
+    telegram_post_id: null,
+    telegram_url: `https://t.me/abdelahyimer`,
+    series_id: series?.id || null,
+    series_title: series?.title_am || null,
+    category_id: categoryId,
+    category_name: categoryName,
+    part,
+    title,
+    full_text: title,
+    speaker: 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
+    book_author: series?.book_author || '',
+    audio_url: streamUrl,
+    audio_file_rel: file.path,
+    duration_sec: 0,
+    size_mb: sizeMb,
+    published_at: new Date().toISOString(),
+  };
+
+  catalog.lessons.push(newLesson);
+  lessonById.set(newLesson.id, newLesson);
+  lessonByUrl.set(streamUrl, newLesson);
+  lessonByRelPath.set(file.path, newLesson);
+  addedCount++;
+  addedSummary.push({ series: series?.title_am || 'Standalone', part, title, sizeMb });
+}
+
+// Store live PDF URLs metadata cleanly on catalog (without polluting lesson rows)
+catalog.pdfs = pdfFiles.map((file) => {
+  const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
+  const sizeBytes = Number(file.size) || 0;
+  return {
+    id: stableUuid(`hf-pdf:${file.path}`),
+    title: cleanDisplayTitle(file.path),
+    file_rel: file.path,
+    url: `${resolvePrefix}/${encodedPath}`,
+    size_mb: sizeBytes ? Number((sizeBytes / (1024 * 1024)).toFixed(2)) : 0,
+  };
+});
+
+catalog.hf_repo = {
+  url: `https://huggingface.co/${isDataset ? 'datasets/' : ''}${owner}/${repo}`,
+  synced_at: new Date().toISOString(),
+  audio_count: audioFiles.length,
+  pdf_count: pdfFiles.length,
+  total_audio_gb: Number((totalBytes / (1024 * 1024 * 1024)).toFixed(2)),
+};
+
+// Recalculate series total_parts strictly from real lesson counts
+const actualCountsBySeries = new Map();
+for (const l of catalog.lessons) {
+  if (l.series_id) {
+    actualCountsBySeries.set(l.series_id, (actualCountsBySeries.get(l.series_id) || 0) + 1);
+  }
+}
+for (const s of catalog.series) {
+  const actual = actualCountsBySeries.get(s.id) || 0;
+  if (actual > 0) {
+    s.total_parts = actual;
   }
 }
 
-fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
+fs.writeFileSync(catalogPath, JSON.stringify(catalog), 'utf8');
 
 const sqlEsc = (s = '') => String(s).replace(/'/g, "''");
 const sqlLines = [
   '-- ============================================================================',
-  `-- Synced Catalog with Hugging Face Audio (${owner}/${repo})`,
+  `-- Synced Catalog with LIVE Hugging Face Audio (${owner}/${repo})`,
   `-- Total Series: ${catalog.series.length} | Total Lessons: ${catalog.lessons.length}`,
+  `-- Live Audio Files: ${audioFiles.length} (${(totalBytes / (1024 * 1024 * 1024)).toFixed(2)} GB) | PDFs: ${pdfFiles.length}`,
   '-- ============================================================================',
   '',
 ];
@@ -176,5 +375,18 @@ for (const l of catalog.lessons) {
 }
 fs.writeFileSync(path.resolve('supabase/seed_abunibras.sql'), sqlLines.join('\n') + '\n', 'utf8');
 
-console.log(`Synced Hugging Face audio: ${matchedCount} existing lessons updated, ${addedCount} new lessons added.`);
+const totalGb = (totalBytes / (1024 * 1024 * 1024)).toFixed(2);
+const catalogMb = (fs.statSync(catalogPath).size / (1024 * 1024)).toFixed(2);
+console.log(
+  `\nSynced LIVE Hugging Face data: ${matchedCount} updated, ${addedCount} newly added | ${pdfFiles.length} PDFs indexed`
+);
+console.log(
+  `Totals: ${catalog.series.length} series | ${catalog.lessons.length} lessons | ${totalGb} GB audio | Catalog JSON: ${catalogMb} MB`
+);
+if (addedSummary.length > 0) {
+  const bySeries = {};
+  for (const a of addedSummary) bySeries[a.series] = (bySeries[a.series] || 0) + 1;
+  console.log('Newly added breakdown:');
+  for (const [k, v] of Object.entries(bySeries)) console.log(`  +${v} -> ${k}`);
+}
 console.log('Updated: mobile/src/api/importedCatalog.json and supabase/seed_abunibras.sql');

@@ -33,7 +33,17 @@ export function getFontFamily(fontStyle = 'manuscript', role = 'body', sampleTex
     return role === 'quote' ? 'Amiri_400Regular_Italic' : 'Amiri_700Bold';
   }
 
+  if (role === 'extrabold') return 'PlusJakartaSans_800ExtraBold';
   if (role === 'heading') return 'PlusJakartaSans_700Bold';
   if (role === 'semibold' || fontStyle === 'readable') return 'PlusJakartaSans_600SemiBold';
   return 'PlusJakartaSans_400Regular';
+}
+
+/**
+ * Computes comfortable line height across Latin, Ethiopic, and Arabic scripts.
+ */
+export function getLineHeight(fontSize, sampleText = '', multiplier = 1.55) {
+  if (hasArabicScript(sampleText)) return Math.round(fontSize * Math.max(1.75, multiplier + 0.15));
+  if (hasEthiopicScript(sampleText)) return Math.round(fontSize * Math.max(1.55, multiplier));
+  return Math.round(fontSize * multiplier);
 }

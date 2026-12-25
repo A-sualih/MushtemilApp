@@ -1,47 +1,55 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import importedCatalog from '../api/importedCatalog.json';
 
-const STORAGE_KEY = 'mushtemil_web_db_v1';
+// Only persist compact user state (NOT the multi-MB bundled catalog) to stay well under web's 5 MB localStorage cap.
+const USER_STATE_KEY = 'mushtemil_web_user_state_v2';
 
-let state = null;
+let userState = null;
+let mergedLessonsCache = null;
+
+function buildMergedLessons(syncedLessons = []) {
+  const byId = new Map();
+  for (const l of importedCatalog.lessons || []) {
+    byId.set(l.id, l);
+  }
+  for (const l of syncedLessons) {
+    byId.set(l.id, l);
+  }
+  return [...byId.values()].sort(
+    (a, b) => (b.telegram_post_id || 0) - (a.telegram_post_id || 0)
+  );
+}
 
 async function ensureState() {
-  if (state) return state;
+  if (userState) return userState;
+
+  let loaded = null;
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(USER_STATE_KEY);
     if (raw) {
-      state = JSON.parse(raw);
+      loaded = JSON.parse(raw);
     }
   } catch {
     // ignore storage read error
   }
 
-  const bundledSeedVersion = `derse_v3:${importedCatalog?.lessons?.length || 0}`;
-  if (!state) {
-    state = {
-      seedVersion: bundledSeedVersion,
-      series: importedCatalog.series || [],
-      lessons: importedCatalog.lessons || [],
-      readingProgress: {},
-      favorites: {},
-      maxPostId: importedCatalog.max_post_id || 0,
-      lastSyncedAt: null,
-      failedPosts: [],
-    };
-  } else if (state.seedVersion !== bundledSeedVersion) {
-    const syncedOnly = (state.lessons || []).filter((l) => String(l.id).startsWith('tg-sync-'));
-    state.seedVersion = bundledSeedVersion;
-    state.series = importedCatalog.series || [];
-    state.lessons = [...syncedOnly, ...(importedCatalog.lessons || [])];
-    await persist();
-  }
-  return state;
+  userState = {
+    syncedLessons: Array.isArray(loaded?.syncedLessons) ? loaded.syncedLessons : [],
+    readingProgress: loaded?.readingProgress || {},
+    favorites: loaded?.favorites || {},
+    maxPostId: loaded?.maxPostId || importedCatalog.max_post_id || 0,
+    lastSyncedAt: loaded?.lastSyncedAt || null,
+    failedPosts: Array.isArray(loaded?.failedPosts) ? loaded.failedPosts : [],
+  };
+
+  mergedLessonsCache = buildMergedLessons(userState.syncedLessons);
+  return userState;
 }
 
 async function persist() {
-  if (!state) return;
+  if (!userState) return;
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    await AsyncStorage.setItem(USER_STATE_KEY, JSON.stringify(userState));
   } catch {
     // ignore storage quota errors on web preview
   }
@@ -53,56 +61,66 @@ export async function initLocalDatabase() {
 }
 
 export async function dbGetAllSeries(categoryId = null) {
-  const s = await ensureState();
-  return categoryId ? s.series.filter((x) => x.category_id === categoryId) : s.series;
+  await ensureState();
+  const series = importedCatalog.series || [];
+  return categoryId ? series.filter((x) => x.category_id === categoryId) : series;
 }
 
 export async function dbGetSeriesLessons(seriesId) {
-  const s = await ensureState();
-  return s.lessons
+  await ensureState();
+  return mergedLessonsCache
     .filter((l) => l.series_id === seriesId)
     .sort((a, b) => (a.part ?? 999999) - (b.part ?? 999999));
 }
 
-export async function dbGetStandaloneByCategory(categoryId) {
-  const s = await ensureState();
-  return s.lessons
+export async function dbGetStandaloneByCategory(categoryId, limit = 40, offset = 0) {
+  await ensureState();
+  return mergedLessonsCache
     .filter((l) => l.category_id === categoryId && !l.series_id)
-    .sort((a, b) => (b.telegram_post_id || 0) - (a.telegram_post_id || 0));
+    .slice(offset, offset + limit);
 }
 
-export async function dbGetLatestLessons(limit = 30) {
-  const s = await ensureState();
-  return s.lessons.slice(0, limit);
+export async function dbGetStandaloneCount(categoryId) {
+  await ensureState();
+  return mergedLessonsCache.filter((l) => l.category_id === categoryId && !l.series_id).length;
+}
+
+export async function dbGetLatestLessons(limit = 30, offset = 0) {
+  await ensureState();
+  return mergedLessonsCache.slice(offset, offset + limit);
 }
 
 export async function dbGetLessonById(lessonId) {
-  const s = await ensureState();
-  return s.lessons.find((l) => l.id === lessonId) || null;
+  await ensureState();
+  return mergedLessonsCache.find((l) => l.id === lessonId) || null;
 }
 
 export async function dbGetCategoryCounts() {
-  const s = await ensureState();
+  await ensureState();
   const map = {};
-  for (const l of s.lessons) {
+  for (const l of mergedLessonsCache) {
     map[l.category_id] = (map[l.category_id] || 0) + 1;
   }
   return map;
 }
 
 export async function dbSearchLessons(query, categoryId = null) {
-  const s = await ensureState();
+  await ensureState();
   const clean = (query || '').toLowerCase().trim();
   if (!clean) return [];
-  return s.lessons
-    .filter(
-      (l) =>
-        (!categoryId || l.category_id === categoryId) &&
-        ((l.title || '').toLowerCase().includes(clean) ||
-          (l.full_text || '').toLowerCase().includes(clean) ||
-          (l.series_title || '').toLowerCase().includes(clean))
-    )
-    .slice(0, 120);
+  const results = [];
+  for (const l of mergedLessonsCache) {
+    if (categoryId && l.category_id !== categoryId) continue;
+    if (
+      (l.title || '').toLowerCase().includes(clean) ||
+      (l.full_text || '').toLowerCase().includes(clean) ||
+      (l.series_title || '').toLowerCase().includes(clean)
+    ) {
+      results.push(l);
+      if (results.length >= 120) break;
+    }
+  }
+  return results;
 }
 
 export async function dbSaveReadingProgress(lessonId, scrollRatio) {
@@ -123,7 +141,7 @@ export async function dbGetContinueReading(limit = 12) {
 
   return entries
     .map(([id, meta]) => {
-      const lesson = s.lessons.find((l) => l.id === id);
+      const lesson = mergedLessonsCache.find((l) => l.id === id);
       return lesson ? { ...lesson, scroll_ratio: meta.scroll_ratio } : null;
     })
     .filter(Boolean);
@@ -142,7 +160,7 @@ export async function dbGetFavoriteLessons() {
   const s = await ensureState();
   return Object.entries(s.favorites)
     .sort((a, b) => b[1] - a[1])
-    .map(([id]) => s.lessons.find((l) => l.id === id))
+    .map(([id]) => mergedLessonsCache.find((l) => l.id === id))
     .filter(Boolean);
 }
 
@@ -165,13 +183,12 @@ export async function dbToggleFavorite(lessonId) {
 
 export async function dbUpsertSyncedLessons(newLessons, maxPostId, failedList = []) {
   const s = await ensureState();
-  const existingMap = new Map(s.lessons.map((l) => [l.id, l]));
-  for (const l of newLessons) {
-    existingMap.set(l.id, l);
+  const map = new Map(s.syncedLessons.map((l) => [l.id, l]));
+  for (const l of newLessons || []) {
+    map.set(l.id, l);
   }
-  s.lessons = [...existingMap.values()].sort(
-    (a, b) => (b.telegram_post_id || 0) - (a.telegram_post_id || 0)
-  );
+  s.syncedLessons = [...map.values()];
+  mergedLessonsCache = buildMergedLessons(s.syncedLessons);
   if (maxPostId) s.maxPostId = maxPostId;
   s.lastSyncedAt = Date.now();
   s.failedPosts = failedList;
@@ -180,10 +197,15 @@ export async function dbUpsertSyncedLessons(newLessons, maxPostId, failedList = 
 
 export async function dbGetSyncState() {
   const s = await ensureState();
+  let audioCount = 0;
+  for (const l of mergedLessonsCache) {
+    if (l.audio_url) audioCount++;
+  }
   return {
     maxPostId: s.maxPostId || 0,
     lastSyncedAt: s.lastSyncedAt,
-    totalLessons: s.lessons.length,
+    totalLessons: mergedLessonsCache.length,
+    totalAudioLessons: audioCount,
     failedPosts: s.failedPosts || [],
   };
 }

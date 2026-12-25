@@ -40,5 +40,10 @@
     "themeDark": "Dark (Deep Green & Gold)",
     "fontSize": "Font Size",
     "about": "About"
+  },
+  "player": {
+    "speed": "Playback Speed",
+    "sleepTimer": "Sleep Timer",
+    "off": "Off"
   }
 }

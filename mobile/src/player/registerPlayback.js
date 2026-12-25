@@ -10,7 +10,9 @@ export function registerPlayback() {
   try {
     const TrackPlayer = require('react-native-track-player').default;
     const { playbackService } = require('./playbackService');
-    TrackPlayer.registerPlaybackService(() => playbackService);
+    if (TrackPlayer && typeof TrackPlayer.registerPlaybackService === 'function') {
+      TrackPlayer.registerPlaybackService(() => playbackService);
+    }
   } catch (error) {
     console.warn('TrackPlayer registration skipped:', error?.message);
   }

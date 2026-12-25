@@ -8,9 +8,10 @@ import {
   dbGetReadingProgressMap,
   dbGetSeriesLessons,
   dbGetStandaloneByCategory,
+  dbGetStandaloneCount,
   dbSearchLessons,
 } from '../db/database';
-import { MOCK_CATEGORIES } from './mockData';
+import { MOCK_CATEGORIES, MOCK_PDFS } from './mockData';
 
 export async function fetchCategories() {
   const [counts, series] = await Promise.all([dbGetCategoryCounts(), dbGetAllSeries()]);
@@ -18,7 +19,16 @@ export async function fetchCategories() {
     ...cat,
     item_count: counts[cat.id] || 0,
     series_count: series.filter((s) => s.category_id === cat.id).length,
-  }));
+    pdf_count: MOCK_PDFS.filter((p) => p.category_id === cat.id).length,
+  })).filter((cat) => cat.item_count > 0 || cat.series_count > 0);
+}
+
+export async function fetchPdfs(categoryId = null) {
+  return categoryId ? MOCK_PDFS.filter((p) => p.category_id === categoryId) : MOCK_PDFS;
+}
+
+export async function fetchSeriesPdfs(seriesId) {
+  return seriesId ? MOCK_PDFS.filter((p) => p.series_id === seriesId) : [];
 }
 
 export async function fetchSeries(categoryId = null) {
@@ -29,24 +39,31 @@ export async function fetchSeriesLessons(seriesId) {
   return dbGetSeriesLessons(seriesId);
 }
 
-export async function fetchLatestLessons(limit = 30) {
-  return dbGetLatestLessons(limit);
+export async function fetchLatestLessons(limit = 30, offset = 0) {
+  return dbGetLatestLessons(limit, offset);
 }
 
 export async function fetchLessonById(lessonId) {
   return dbGetLessonById(lessonId);
 }
 
-export async function fetchCategoryContent(categoryId) {
-  const [series, lessons] = await Promise.all([
+export async function fetchCategoryContent(categoryId, limit = 40, offset = 0) {
+  const [series, lessons, totalStandalone] = await Promise.all([
     dbGetAllSeries(categoryId),
-    dbGetStandaloneByCategory(categoryId),
+    dbGetStandaloneByCategory(categoryId, limit, offset),
+    dbGetStandaloneCount(categoryId),
   ]);
   return {
     subcategories: MOCK_CATEGORIES.filter((c) => c.parent_id === categoryId),
     series,
     lessons,
+    pdfs: MOCK_PDFS.filter((p) => p.category_id === categoryId),
+    totalStandalone,
   };
+}
+
+export async function fetchStandalonePage(categoryId, limit = 40, offset = 0) {
+  return dbGetStandaloneByCategory(categoryId, limit, offset);
 }
 
 export async function fetchContinueReading() {

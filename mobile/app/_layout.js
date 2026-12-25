@@ -43,7 +43,7 @@ export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Amiri_400Regular,
     Amiri_400Regular_Italic,
     Amiri_700Bold,
@@ -71,40 +71,50 @@ export default function RootLayout() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      await initLocalDatabase();
-      const [favIds, syncState] = await Promise.all([dbGetFavoriteIds(), dbGetSyncState()]);
+      try {
+        await initLocalDatabase();
+      } catch (err) {
+        console.warn('Database init error:', err?.message);
+      }
       if (!mounted) return;
-      setFavoriteLessonIds(favIds);
-      setSyncStatus({
-        lastSyncedAt: syncState.lastSyncedAt,
-        failedPosts: syncState.failedPosts,
-      });
       setDbReady(true);
 
-      const fifteenMins = 15 * 60 * 1000;
-      const shouldAutoSync =
-        autoSyncEnabled &&
-        (!syncState.lastSyncedAt || Date.now() - syncState.lastSyncedAt > fifteenMins);
+      try {
+        const [favIds, syncState] = await Promise.all([dbGetFavoriteIds(), dbGetSyncState()]);
+        if (!mounted) return;
+        setFavoriteLessonIds(favIds);
+        setSyncStatus({
+          lastSyncedAt: syncState.lastSyncedAt,
+          failedPosts: syncState.failedPosts,
+        });
 
-      if (shouldAutoSync) {
-        setSyncStatus({ isSyncing: true, statusText: 'Checking for new lessons...' });
-        syncNewLessonsFromTelegram({
-          onProgress: (p) => setSyncStatus(p),
-        })
-          .then((res) => {
-            setSyncStatus({
-              isSyncing: false,
-              lastSyncedAt: Date.now(),
-              failedPosts: res.failedPosts,
-              statusText: res.addedCount > 0 ? `Added ${res.addedCount} new lessons` : 'Up to date',
-            });
-            if (res.addedCount > 0) {
-              queryClient.invalidateQueries();
-            }
+        const fifteenMins = 15 * 60 * 1000;
+        const shouldAutoSync =
+          autoSyncEnabled &&
+          (!syncState.lastSyncedAt || Date.now() - syncState.lastSyncedAt > fifteenMins);
+
+        if (shouldAutoSync) {
+          setSyncStatus({ isSyncing: true, statusText: 'Checking for new lessons...' });
+          syncNewLessonsFromTelegram({
+            onProgress: (p) => setSyncStatus(p),
           })
-          .catch(() => {
-            setSyncStatus({ isSyncing: false });
-          });
+            .then((res) => {
+              setSyncStatus({
+                isSyncing: false,
+                lastSyncedAt: Date.now(),
+                failedPosts: res.failedPosts,
+                statusText: res.addedCount > 0 ? `Added ${res.addedCount} new lessons` : 'Up to date',
+              });
+              if (res.addedCount > 0) {
+                queryClient.invalidateQueries();
+              }
+            })
+            .catch(() => {
+              setSyncStatus({ isSyncing: false });
+            });
+        }
+      } catch (err) {
+        console.warn('Startup sync error:', err?.message);
       }
     })();
     return () => {
@@ -125,11 +135,14 @@ export default function RootLayout() {
         <StatusBar style={theme === 'dark' || showSplash ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: colors.surface },
+            headerStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
             headerTintColor: colors.text,
+            headerBackTitleVisible: false,
             headerTitleStyle: {
               fontFamily: 'PlusJakartaSans_700Bold',
-              fontSize: 17,
+              fontSize: 16.5,
+              color: colors.text,
             },
             contentStyle: { backgroundColor: colors.background },
             animation: 'fade_from_bottom',
@@ -139,11 +152,25 @@ export default function RootLayout() {
           <Stack.Screen name="lesson/[id]" options={{ title: 'Lesson' }} />
           <Stack.Screen name="series/[id]" options={{ title: 'Kitab Series' }} />
           <Stack.Screen name="category/[id]" options={{ title: 'Topic' }} />
-          <Stack.Screen name="player" options={{ presentation: 'modal', title: 'Now Playing' }} />
+          <Stack.Screen name="pdf" options={{ title: 'Kitab PDF' }} />
+          <Stack.Screen
+            name="player"
+            options={{
+              presentation: 'modal',
+              title: 'Now Playing',
+              headerStyle: { backgroundColor: theme === 'dark' ? colors.heroGradient[0] : colors.background },
+              headerTintColor: theme === 'dark' ? '#FFFDF7' : colors.text,
+              headerTitleStyle: {
+                fontFamily: 'PlusJakartaSans_700Bold',
+                fontSize: 16.5,
+                color: theme === 'dark' ? '#FFFDF7' : colors.text,
+              },
+            }}
+          />
         </Stack>
         {showSplash ? (
           <AnimatedSplash
-            ready={dbReady && fontsLoaded}
+            ready={dbReady && (fontsLoaded || Boolean(fontError))}
             colorStyle={colorStyle}
             onFinish={() => setShowSplash(false)}
           />

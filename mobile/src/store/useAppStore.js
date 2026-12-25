@@ -12,7 +12,7 @@ export const useAppStore = create(
       fontStyle: 'manuscript',
       fontScale: 1.0,
       playbackSpeed: 1.0,
-      wifiOnlyDownloads: true,
+      wifiOnlyDownloads: false,
       autoSyncEnabled: true,
       notificationTopics: {
         lessons: true,

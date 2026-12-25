@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { CATEGORY_ACCENTS, getThemeColors } from '../theme/colors';
 import { getFontFamily } from '../theme/typography';
+import { GeometricStar } from './IslamicDecor';
 
 export function SeriesCard({ series, playedCount = 0, horizontal = false, onPress }) {
   const theme = useAppStore((s) => s.theme);
@@ -28,22 +29,39 @@ export function SeriesCard({ series, playedCount = 0, horizontal = false, onPres
           backgroundColor: colors.surface,
           borderColor: colors.border,
           shadowColor: colors.shadow,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          transform: [{ scale: pressed ? 0.975 : 1 }],
         },
       ]}
       accessibilityRole="button"
       accessibilityLabel={series.title_am}
     >
-      {/* Decorative Kitab Spine */}
-      <View style={[styles.spine, { backgroundColor: accent }]} />
+      {/* Bound Manuscript Spine with Gold Foil Trim */}
+      <View style={[styles.spine, { backgroundColor: accent }]}>
+        <View style={[styles.spineFoil, { backgroundColor: colors.gold }]} />
+        <View style={[styles.spineRib, { top: 20 }]} />
+        <View style={[styles.spineRib, { bottom: 20 }]} />
+      </View>
 
       <View style={styles.inner}>
+        <GeometricStar
+          size={84}
+          color={colors.gold}
+          opacity={theme === 'dark' ? 0.08 : 0.07}
+          strokeWidth={1}
+          style={styles.cornerDecor}
+        />
+
         <View style={styles.headerRow}>
-          <View style={[styles.bookBadge, { backgroundColor: `${accent}16` }]}>
-            <MaterialCommunityIcons name="book-open-page-variant" size={17} color={accent} />
+          <View style={[styles.bookBadge, { backgroundColor: `${accent}18`, borderColor: `${accent}30` }]}>
+            <MaterialCommunityIcons name="book-open-page-variant" size={16} color={accent} />
           </View>
-          <View style={[styles.partsPill, { backgroundColor: colors.surfaceCream, borderColor: colors.gold }]}>
-            <Text style={[styles.partsText, { color: colors.gold }]}>{total} ክፍሎች</Text>
+          <View
+            style={[
+              styles.partsPill,
+              { backgroundColor: colors.goldSoft, borderColor: `${colors.gold}66` },
+            ]}
+          >
+            <Text style={[styles.partsText, { color: colors.goldText }]}>{total} ክፍሎች</Text>
           </View>
         </View>
 
@@ -60,29 +78,44 @@ export function SeriesCard({ series, playedCount = 0, horizontal = false, onPres
           {primaryTitle}
         </Text>
 
-        <Text
-          style={[
-            styles.subtitle,
-            {
-              color: colors.textSecondary,
-              fontFamily: getFontFamily(fontStyle, 'arabic', secondaryTitle),
-            },
-          ]}
-          numberOfLines={1}
-        >
-          {secondaryTitle}
-        </Text>
+        {secondaryTitle && secondaryTitle !== primaryTitle ? (
+          <Text
+            style={[
+              styles.subtitle,
+              {
+                color: colors.textSecondary,
+                fontFamily: getFontFamily(fontStyle, 'arabic', secondaryTitle),
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {secondaryTitle}
+          </Text>
+        ) : null}
 
-        <Text style={[styles.author, { color: colors.textSecondary }]} numberOfLines={1}>
-          {series.author}
-          {series.book_author ? ` • ${series.book_author}` : ''}
-        </Text>
+        <View style={[styles.footerDivider, { backgroundColor: colors.divider }]} />
+
+        <View style={styles.authorRow}>
+          <MaterialCommunityIcons name="account-voice" size={13} color={colors.textMuted} />
+          <Text style={[styles.author, { color: colors.textSecondary }]} numberOfLines={1}>
+            {series.author}
+            {series.book_author ? ` • ${series.book_author}` : ''}
+          </Text>
+        </View>
 
         {total > 0 ? (
           <View style={styles.progressWrap}>
-            <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-              <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: accent }]} />
+            <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${pct}%`, backgroundColor: pct >= 100 ? colors.gold : accent },
+                ]}
+              />
             </View>
+            {pct > 0 ? (
+              <Text style={[styles.pctText, { color: colors.textMuted }]}>{pct}%</Text>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -93,25 +126,49 @@ export function SeriesCard({ series, playedCount = 0, horizontal = false, onPres
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 12,
+    marginBottom: 13,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
     elevation: 3,
   },
   horizontalCard: {
-    width: 260,
+    width: 268,
     marginBottom: 0,
   },
   spine: {
-    width: 6,
+    width: 11,
+    position: 'relative',
+    alignItems: 'center',
+  },
+  spineFoil: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 1.5,
+    opacity: 0.72,
+  },
+  spineRib: {
+    position: 'absolute',
+    left: 0,
+    right: 1.5,
+    height: 1.5,
+    backgroundColor: 'rgba(255,255,255,0.28)',
   },
   inner: {
     flex: 1,
     padding: 15,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  cornerDecor: {
+    position: 'absolute',
+    right: -24,
+    bottom: -24,
   },
   headerRow: {
     flexDirection: 'row',
@@ -122,7 +179,8 @@ const styles = StyleSheet.create({
   bookBadge: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 11,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -137,22 +195,37 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans_700Bold',
   },
   title: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 15.5,
+    lineHeight: 22,
   },
   subtitle: {
     fontSize: 14,
     marginTop: 3,
+    lineHeight: 22,
+  },
+  footerDivider: {
+    height: 1,
+    marginTop: 11,
+    marginBottom: 9,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   author: {
     fontSize: 11.5,
     fontFamily: 'PlusJakartaSans_400Regular',
-    marginTop: 8,
+    flex: 1,
   },
   progressWrap: {
-    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 9,
   },
   progressTrack: {
+    flex: 1,
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
@@ -160,5 +233,9 @@ const styles = StyleSheet.create({
   progressFill: {
     height: 4,
     borderRadius: 2,
+  },
+  pctText: {
+    fontSize: 10.5,
+    fontFamily: 'PlusJakartaSans_700Bold',
   },
 });

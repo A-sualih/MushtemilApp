@@ -3,12 +3,102 @@ import importedCatalog from '../api/importedCatalog.json';
 
 let dbPromise = null;
 let initPromise = null;
+let ftsEnabled = false;
+
+const SEED_BATCH_SIZE = 60; // 60 rows * 16 cols = 960 params (under SQLite 999 limit)
 
 async function getDb() {
   if (!dbPromise) {
     dbPromise = SQLite.openDatabaseAsync('mushtemil_offline.db');
   }
   return dbPromise;
+}
+
+async function batchInsertSeries(db, seriesList = []) {
+  for (let i = 0; i < seriesList.length; i += SEED_BATCH_SIZE) {
+    const chunk = seriesList.slice(i, i + SEED_BATCH_SIZE);
+    const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+    const params = [];
+    for (const s of chunk) {
+      params.push(
+        s.id,
+        s.title_am,
+        s.title_ar,
+        s.category_id,
+        s.author,
+        s.book_author || '',
+        s.total_parts || 0,
+        s.is_completed ? 1 : 0,
+        s.description || ''
+      );
+    }
+    await db.runAsync(
+      `INSERT OR REPLACE INTO series
+        (id, title_am, title_ar, category_id, author, book_author, total_parts, is_completed, description)
+       VALUES ${placeholders}`,
+      params
+    );
+  }
+}
+
+async function batchInsertLessons(db, lessonList = []) {
+  for (let i = 0; i < lessonList.length; i += SEED_BATCH_SIZE) {
+    const chunk = lessonList.slice(i, i + SEED_BATCH_SIZE);
+    const placeholders = chunk
+      .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .join(', ');
+    const params = [];
+    for (const l of chunk) {
+      params.push(
+        l.id,
+        l.telegram_post_id ?? null,
+        l.telegram_url || '',
+        l.series_id || null,
+        l.series_title || null,
+        l.category_id,
+        l.category_name || '',
+        l.part ?? null,
+        l.title,
+        l.full_text || l.title,
+        l.speaker || 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
+        l.book_author || '',
+        l.audio_url || '',
+        l.duration_sec || 0,
+        l.size_mb || 0,
+        l.published_at || ''
+      );
+    }
+    await db.runAsync(
+      `INSERT OR REPLACE INTO lessons
+        (id, telegram_post_id, telegram_url, series_id, series_title, category_id, category_name, part, title, full_text, speaker, book_author, audio_url, duration_sec, size_mb, published_at)
+       VALUES ${placeholders}`,
+      params
+    );
+  }
+}
+
+async function rebuildFtsIndex(db) {
+  if (!ftsEnabled) return;
+  try {
+    await db.execAsync('DELETE FROM lessons_fts;');
+    await db.execAsync(`
+      INSERT INTO lessons_fts(id, title, full_text, series_title, speaker)
+      SELECT id, title, full_text, COALESCE(series_title, ''), COALESCE(speaker, '')
+      FROM lessons;
+    `);
+  } catch {
+    ftsEnabled = false;
+  }
+}
+
+function buildFtsMatchQuery(rawQuery) {
+  const tokens = rawQuery
+    .replace(/["'*():^~]/g, ' ')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0) return null;
+  return tokens.map((t) => `"${t}"*`).join(' ');
 }
 
 export async function initLocalDatabase() {
@@ -51,6 +141,7 @@ export async function initLocalDatabase() {
       CREATE INDEX IF NOT EXISTS idx_lessons_category ON lessons(category_id);
       CREATE INDEX IF NOT EXISTS idx_lessons_series ON lessons(series_id, part);
       CREATE INDEX IF NOT EXISTS idx_lessons_post_id ON lessons(telegram_post_id DESC);
+      CREATE INDEX IF NOT EXISTS idx_lessons_cat_standalone ON lessons(category_id, series_id, telegram_post_id DESC);
       CREATE TABLE IF NOT EXISTS reading_progress (
         lesson_id TEXT PRIMARY KEY NOT NULL,
         scroll_ratio REAL NOT NULL DEFAULT 0,
@@ -71,60 +162,37 @@ export async function initLocalDatabase() {
       );
     `);
 
+    try {
+      await db.execAsync(`
+        CREATE VIRTUAL TABLE IF NOT EXISTS lessons_fts USING fts5(
+          id UNINDEXED,
+          title,
+          full_text,
+          series_title,
+          speaker
+        );
+      `);
+      ftsEnabled = true;
+    } catch {
+      ftsEnabled = false;
+    }
+
     const metaRow = await db.getFirstAsync(
       "SELECT value FROM sync_meta WHERE key = 'seed_version'"
     );
-    const bundledSeedVersion = `derse_v3:${importedCatalog?.lessons?.length || 0}`;
+    const audioCount = (importedCatalog?.lessons || []).reduce(
+      (sum, l) => sum + (l.audio_url ? 1 : 0),
+      0
+    );
+    const bundledSeedVersion = `hf_v5:${importedCatalog?.lessons?.length || 0}:${audioCount}`;
 
     if (!metaRow || metaRow.value !== bundledSeedVersion) {
       await db.withTransactionAsync(async () => {
         await db.runAsync('DELETE FROM series');
-        await db.runAsync("DELETE FROM lessons WHERE id NOT LIKE 'tg-sync-%'");
+        await db.runAsync('DELETE FROM lessons');
 
-        for (const s of importedCatalog.series || []) {
-          await db.runAsync(
-            `INSERT OR REPLACE INTO series
-              (id, title_am, title_ar, category_id, author, book_author, total_parts, is_completed, description)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              s.id,
-              s.title_am,
-              s.title_ar,
-              s.category_id,
-              s.author,
-              s.book_author || '',
-              s.total_parts || 0,
-              s.is_completed ? 1 : 0,
-              s.description || '',
-            ]
-          );
-        }
-
-        for (const l of importedCatalog.lessons || []) {
-          await db.runAsync(
-            `INSERT OR REPLACE INTO lessons
-              (id, telegram_post_id, telegram_url, series_id, series_title, category_id, category_name, part, title, full_text, speaker, book_author, audio_url, duration_sec, size_mb, published_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              l.id,
-              l.telegram_post_id ?? null,
-              l.telegram_url || '',
-              l.series_id || null,
-              l.series_title || null,
-              l.category_id,
-              l.category_name || '',
-              l.part ?? null,
-              l.title,
-              l.full_text || l.title,
-              l.speaker || 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
-              l.book_author || '',
-              l.audio_url || '',
-              l.duration_sec || 0,
-              l.size_mb || 0,
-              l.published_at || '',
-            ]
-          );
-        }
+        await batchInsertSeries(db, importedCatalog.series || []);
+        await batchInsertLessons(db, importedCatalog.lessons || []);
 
         await db.runAsync(
           "INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('seed_version', ?)",
@@ -137,6 +205,24 @@ export async function initLocalDatabase() {
           );
         }
       });
+
+      // Build FTS5 search index in background so app startup stays instant
+      if (ftsEnabled) {
+        setTimeout(() => {
+          rebuildFtsIndex(db).catch(() => {});
+        }, 300);
+      }
+    } else if (ftsEnabled) {
+      setTimeout(async () => {
+        try {
+          const ftsRow = await db.getFirstAsync('SELECT COUNT(*) as cnt FROM lessons_fts');
+          if ((ftsRow?.cnt || 0) === 0 && (importedCatalog?.lessons?.length || 0) > 0) {
+            await rebuildFtsIndex(db);
+          }
+        } catch {
+          // non-fatal
+        }
+      }, 600);
     }
 
     return true;
@@ -165,21 +251,36 @@ export async function dbGetSeriesLessons(seriesId) {
   );
 }
 
-export async function dbGetStandaloneByCategory(categoryId) {
+export async function dbGetStandaloneByCategory(categoryId, limit = 40, offset = 0) {
   await initLocalDatabase();
   const db = await getDb();
   return db.getAllAsync(
-    'SELECT * FROM lessons WHERE category_id = ? AND series_id IS NULL ORDER BY telegram_post_id DESC',
-    [categoryId]
+    `SELECT * FROM lessons
+     WHERE category_id = ? AND series_id IS NULL
+     ORDER BY COALESCE(telegram_post_id, 0) DESC, published_at DESC
+     LIMIT ? OFFSET ?`,
+    [categoryId, limit, offset]
   );
 }
 
-export async function dbGetLatestLessons(limit = 30) {
+export async function dbGetStandaloneCount(categoryId) {
+  await initLocalDatabase();
+  const db = await getDb();
+  const row = await db.getFirstAsync(
+    'SELECT COUNT(*) as cnt FROM lessons WHERE category_id = ? AND series_id IS NULL',
+    [categoryId]
+  );
+  return row?.cnt || 0;
+}
+
+export async function dbGetLatestLessons(limit = 30, offset = 0) {
   await initLocalDatabase();
   const db = await getDb();
   return db.getAllAsync(
-    'SELECT * FROM lessons ORDER BY COALESCE(telegram_post_id, 0) DESC, published_at DESC LIMIT ?',
-    [limit]
+    `SELECT * FROM lessons
+     ORDER BY COALESCE(telegram_post_id, 0) DESC, published_at DESC
+     LIMIT ? OFFSET ?`,
+    [limit, offset]
   );
 }
 
@@ -205,6 +306,35 @@ export async function dbSearchLessons(query, categoryId = null) {
   const db = await getDb();
   const clean = (query || '').trim();
   if (!clean) return [];
+
+  if (ftsEnabled) {
+    const matchExpr = buildFtsMatchQuery(clean);
+    if (matchExpr) {
+      try {
+        const ftsRows = categoryId
+          ? await db.getAllAsync(
+              `SELECT l.* FROM lessons_fts f
+               JOIN lessons l ON l.id = f.id
+               WHERE lessons_fts MATCH ? AND l.category_id = ?
+               ORDER BY bm25(lessons_fts), COALESCE(l.telegram_post_id, 0) DESC
+               LIMIT 120`,
+              [matchExpr, categoryId]
+            )
+          : await db.getAllAsync(
+              `SELECT l.* FROM lessons_fts f
+               JOIN lessons l ON l.id = f.id
+               WHERE lessons_fts MATCH ?
+               ORDER BY bm25(lessons_fts), COALESCE(l.telegram_post_id, 0) DESC
+               LIMIT 120`,
+              [matchExpr]
+            );
+        if (ftsRows.length > 0) return ftsRows;
+      } catch {
+        // fall through to LIKE search for non-FTS syntax
+      }
+    }
+  }
+
   const like = `%${clean}%`;
   if (categoryId) {
     return db.getAllAsync(
@@ -297,30 +427,25 @@ export async function dbUpsertSyncedLessons(newLessons, maxPostId, failedList = 
   await initLocalDatabase();
   const db = await getDb();
   await db.withTransactionAsync(async () => {
-    for (const l of newLessons) {
-      await db.runAsync(
-        `INSERT OR REPLACE INTO lessons
-          (id, telegram_post_id, telegram_url, series_id, series_title, category_id, category_name, part, title, full_text, speaker, book_author, audio_url, duration_sec, size_mb, published_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          l.id,
-          l.telegram_post_id ?? null,
-          l.telegram_url || '',
-          l.series_id || null,
-          l.series_title || null,
-          l.category_id,
-          l.category_name || '',
-          l.part ?? null,
-          l.title,
-          l.full_text || l.title,
-          l.speaker || 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
-          l.book_author || '',
-          l.audio_url || '',
-          l.duration_sec || 0,
-          l.size_mb || 0,
-          l.published_at || '',
-        ]
-      );
+    await batchInsertLessons(db, newLessons || []);
+    if (ftsEnabled && (newLessons || []).length > 0) {
+      for (const l of newLessons) {
+        try {
+          await db.runAsync('DELETE FROM lessons_fts WHERE id = ?', [l.id]);
+          await db.runAsync(
+            'INSERT INTO lessons_fts(id, title, full_text, series_title, speaker) VALUES (?, ?, ?, ?, ?)',
+            [
+              l.id,
+              l.title,
+              l.full_text || l.title,
+              l.series_title || '',
+              l.speaker || 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
+            ]
+          );
+        } catch {
+          // ignore FTS sync failure
+        }
+      }
     }
     if (maxPostId) {
       await db.runAsync(
@@ -350,11 +475,15 @@ export async function dbGetSyncState() {
     "SELECT value FROM sync_meta WHERE key = 'last_synced_at'"
   );
   const countRow = await db.getFirstAsync('SELECT COUNT(*) as cnt FROM lessons');
+  const audioRow = await db.getFirstAsync(
+    "SELECT COUNT(*) as cnt FROM lessons WHERE audio_url IS NOT NULL AND audio_url != ''"
+  );
   const failed = await db.getAllAsync('SELECT * FROM failed_posts ORDER BY timestamp DESC');
   return {
     maxPostId: maxRow ? Number(maxRow.value) : importedCatalog.max_post_id || 0,
     lastSyncedAt: lastRow ? Number(lastRow.value) : null,
     totalLessons: countRow?.cnt || 0,
+    totalAudioLessons: audioRow?.cnt || 0,
     failedPosts: failed,
   };
 }

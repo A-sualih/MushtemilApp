@@ -1,14 +1,12 @@
 import importedCatalog from './importedCatalog.json';
 
-// Real catalog extracted from https://t.me/AbuNibrase_and_Namuse (Sheikh Abu Nibras Mustofa only)
-// Audio files can be synced to Hugging Face / R2 via scripts/sync-huggingface-audio.mjs
+// Pure live Hugging Face dataset catalog (Sheikh Abu Nibras Mustofa — t.me/abdelahyimer)
 export const CHANNEL_INFO = {
   title_am: 'የኪታብ ሪከርዶች ስብስብ — በሸይኽ አቡ ኒብራስ ሙስጦፋ',
   speaker_am: 'ሸይኽ አቡ ኒብራስ ሙስጦፋ',
   speaker_ar: 'الشيخ أبو نبراس مصطفى بن عبد الله',
-  telegramUrl: 'https://t.me/AbuNibrase_and_Namuse',
   archiveUrl: 'https://t.me/abdelahyimer',
-  contactHandle: '@Abdelah1357',
+  hfRepoUrl: 'https://huggingface.co/datasets/ahmedSualih/abunibras-audio',
 };
 
 export const MOCK_CATEGORIES = [
@@ -18,26 +16,8 @@ export const MOCK_CATEGORIES = [
     name_ar: 'العقيدة',
     name_en: 'Aqeedah',
     parent_id: null,
-    icon: 'book-open-page-variant',
+    icon: 'star-crescent',
     sort_order: 1,
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111102',
-    name_am: 'መንሀጅ',
-    name_ar: 'المنهج',
-    name_en: 'Manhaj',
-    parent_id: null,
-    icon: 'compass-outline',
-    sort_order: 2,
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111103',
-    name_am: 'ተፍሲር እና ሲራ',
-    name_ar: 'التفسير والسيرة',
-    name_en: 'Tafsir & Seerah',
-    parent_id: null,
-    icon: 'book-open-variant',
-    sort_order: 3,
   },
   {
     id: '11111111-1111-1111-1111-111111111104',
@@ -46,34 +26,7 @@ export const MOCK_CATEGORIES = [
     name_en: 'Hadith',
     parent_id: null,
     icon: 'script-text-outline',
-    sort_order: 4,
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111105',
-    name_am: 'ተዝኪያ እና አደብ',
-    name_ar: 'التزكية والآداب',
-    name_en: 'Tazkiyah & Adab',
-    parent_id: null,
-    icon: 'heart-outline',
-    sort_order: 5,
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111106',
-    name_am: 'ኹጥባ',
-    name_ar: 'الخطبة',
-    name_en: 'Khutbah',
-    parent_id: null,
-    icon: 'microphone-variant',
-    sort_order: 6,
-  },
-  {
-    id: '11111111-1111-1111-1111-111111111107',
-    name_am: 'ሙሐደራ እና ነሲሐ',
-    name_ar: 'المحاضرة والنصيحة',
-    name_en: 'Muhadara & Nasiha',
-    parent_id: null,
-    icon: 'account-voice',
-    sort_order: 7,
+    sort_order: 2,
   },
   {
     id: '11111111-1111-1111-1111-111111111108',
@@ -81,8 +34,26 @@ export const MOCK_CATEGORIES = [
     name_ar: 'النحو',
     name_en: 'Nahw',
     parent_id: null,
-    icon: 'translate',
-    sort_order: 8,
+    icon: 'fountain-pen-tip',
+    sort_order: 3,
+  },
+  {
+    id: '11111111-1111-1111-1111-111111111102',
+    name_am: 'መንሀጅ',
+    name_ar: 'المنهج',
+    name_en: 'Manhaj',
+    parent_id: null,
+    icon: 'compass-rose',
+    sort_order: 4,
+  },
+  {
+    id: '11111111-1111-1111-1111-111111111109',
+    name_am: 'ፊቅህ',
+    name_ar: 'الفقه',
+    name_en: 'Fiqh',
+    parent_id: null,
+    icon: 'scale-balance',
+    sort_order: 5,
   },
   {
     id: '11111111-1111-1111-1111-111111111110',
@@ -90,20 +61,29 @@ export const MOCK_CATEGORIES = [
     name_ar: 'الصرف',
     name_en: 'Sarf',
     parent_id: null,
-    icon: 'alphabetical-variant',
-    sort_order: 9,
+    icon: 'book-alphabet',
+    sort_order: 6,
   },
   {
-    id: '11111111-1111-1111-1111-111111111109',
-    name_am: 'ፊቅህ እና ጥያቄና መልስ',
-    name_ar: 'الفقه والفتاوى',
-    name_en: 'Fiqh & Q&A',
+    id: '11111111-1111-1111-1111-111111111103',
+    name_am: 'ተፍሲር እና ሲራ',
+    name_ar: 'التفسير والسيرة',
+    name_en: 'Tafsir & Seerah',
     parent_id: null,
-    icon: 'help-circle-outline',
-    sort_order: 10,
+    icon: 'book-open-page-variant',
+    sort_order: 7,
+  },
+  {
+    id: '11111111-1111-1111-1111-111111111105',
+    name_am: 'ተዝኪያ እና አደብ',
+    name_ar: 'التزكية والآداب',
+    name_en: 'Tazkiyah & Adab',
+    parent_id: null,
+    icon: 'flower-tulip-outline',
+    sort_order: 8,
   },
 ];
 
-// All extracted derse series & lessons from importedCatalog.json (16 series, 970 derse lessons)
 export const MOCK_SERIES = importedCatalog.series;
 export const MOCK_LESSONS = importedCatalog.lessons;
+export const MOCK_PDFS = importedCatalog.pdfs || [];
